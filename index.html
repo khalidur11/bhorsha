@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ভরসা (Bhorsha) | গবেষণা-ভিত্তিক মোবাইল ব্যাংকিং প্রটোটাইপ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eaf1ee; --ink:#13292b; --muted:#5d7273; --line:#d6e2dd;
+  --primary:#0e7c6b; --deep:#08483f; --soft:#dff1ec; --accent:#f2a93b; --accent-soft:#fff4e0;
+  --danger:#c9473f; --danger-soft:#fde9e7; --ok:#1f9d55; --card:#ffffff;
+  --seg0:#e07a5f; --seg1:#3d5a80; --seg2:#2a9d8f; --seg3:#8e6bbf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hind Siliguri","Noto Sans Bengali","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+
+/* ---------- Top bar ---------- */
+.topbar{display:flex;align-items:center;gap:16px;padding:12px 28px;background:var(--deep);color:#fff;position:sticky;top:0;z-index:50;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.brand .logo{width:36px;height:36px;border-radius:10px;background:var(--accent);color:var(--deep);display:grid;place-items:center;font-size:22px;font-weight:700}
+.brand small{display:block;font-weight:400;font-size:12px;opacity:.75;line-height:1}
+.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tab{padding:8px 16px;border-radius:999px;font-size:15px;color:#cfe7e1;font-weight:500}
+.tab.active{background:#fff;color:var(--deep)}
+.tab:hover:not(.active){background:rgba(255,255,255,.1)}
+
+.view{display:none;padding:28px;max-width:1300px;margin:0 auto}
+.view.active{display:block}
+
+/* ---------- App view layout ---------- */
+.app-layout{display:grid;grid-template-columns:400px 1fr;gap:32px;align-items:start}
+@media(max-width:900px){.app-layout{grid-template-columns:1fr}.side{order:2}}
+
+/* ---------- Phone ---------- */
+.phone{width:390px;height:800px;background:#0d1b1d;border-radius:48px;padding:12px;box-shadow:0 30px 60px -20px rgba(8,72,63,.45);position:relative;margin:0 auto}
+.phone::before{content:"";position:absolute;top:22px;left:50%;transform:translateX(-50%);width:110px;height:26px;background:#0d1b1d;border-radius:20px;z-index:5}
+.screen{width:100%;height:100%;background:#f6faf8;border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:44px;padding:14px 26px 0;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink);flex-shrink:0}
+.scr{flex:1;overflow-y:auto;padding:6px 18px 90px;position:relative}
+.scr::-webkit-scrollbar{width:0}
+
+/* mode scaling */
+.mode-easy .scr{font-size:18px}
+.mode-pro .scr{font-size:14.5px}
+
+.app-head{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex-shrink:0}
+.app-head .who{flex:1;line-height:1.2}
+.app-head .who b{font-size:1.05em}
+.app-head .who span{font-size:.8em;color:var(--muted)}
+.mode-pill{font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+
+.balance-card{background:linear-gradient(135deg,var(--primary),var(--deep));color:#fff;border-radius:20px;padding:18px;margin-bottom:16px;position:relative;overflow:hidden}
+.balance-card::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
+.balance-card .lbl{font-size:.85em;opacity:.85}
+.balance-btn{margin-top:6px;background:rgba(255,255,255,.18);color:#fff;padding:8px 14px;border-radius:999px;font-size:1em;font-weight:600}
+.balance-amt{font-size:1.8em;font-weight:700;margin-top:4px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.mode-easy .grid{grid-template-columns:repeat(2,1fr);gap:12px}
+.mode-pro .grid{grid-template-columns:repeat(4,1fr);gap:8px}
+.act{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.88em;font-weight:600;text-align:center;transition:transform .1s}
+.act:active{transform:scale(.96)}
+.act .ic{font-size:1.7em;line-height:1}
+.mode-easy .act{padding:22px 8px;font-size:1em;border-width:2px}
+.mode-easy .act .ic{font-size:2.3em}
+.mode-pro .act{padding:10px 4px;font-size:.8em}
+.mode-pro .act .ic{font-size:1.35em}
+
+.guide-banner{background:var(--accent-soft);border:1.5px dashed var(--accent);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.92em;display:flex;gap:10px;align-items:flex-start}
+.trust-card{background:#eef3fb;border:1px solid #cdd9ee;border-radius:16px;padding:14px;margin-bottom:16px;font-size:.88em}
+.trust-card b{color:var(--seg1)}
+.trust-row{display:flex;justify-content:space-between;padding:4px 0}
+.sec-title{font-weight:700;margin:6px 0 10px;font-size:1em;display:flex;justify-content:space-between;align-items:center}
+.sec-title a{font-size:.8em;color:var(--primary);font-weight:600;cursor:pointer}
+.txn{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.txn .ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--soft);font-size:1.1em;flex-shrink:0}
+.txn .td{flex:1;line-height:1.25;min-width:0}
+.txn .td b{font-size:.92em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txn .td span{font-size:.75em;color:var(--muted)}
+.txn .ta{font-weight:700;font-size:.92em;white-space:nowrap}
+.neg{color:var(--danger)} .pos{color:var(--ok)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{background:#fff;border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-size:.85em;font-weight:500}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* forms */
+.back{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.1em;margin:6px 0 12px}
+.back button{width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:18px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--primary)}
+.step-lbl{font-size:.8em;color:var(--muted);margin:-10px 0 14px}
+label.f{display:block;font-size:.85em;font-weight:600;margin:12px 0 6px}
+.inp{width:100%;padding:14px;border-radius:14px;border:1.5px solid var(--line);font-size:1.05em;background:#fff;outline:none}
+.inp:focus{border-color:var(--primary)}
+.mode-easy .inp{padding:18px;font-size:1.2em}
+.btn{width:100%;padding:15px;border-radius:14px;background:var(--primary);color:#fff;font-weight:700;font-size:1.05em;margin-top:16px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn.warn{background:var(--danger)}
+.mode-easy .btn{padding:19px;font-size:1.2em}
+.note{font-size:.8em;color:var(--muted);margin-top:8px;line-height:1.5}
+.verify{border-radius:14px;padding:12px 14px;margin-top:10px;font-size:.9em;line-height:1.5}
+.verify.ok{background:#e5f6ec;color:#17683b;border:1px solid #b8e3c8}
+.verify.bad{background:var(--danger-soft);color:#8a2b25;border:1px solid #f3c2bd}
+.review{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.review .r{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.95em}
+.review .r:last-child{border:none}
+.review .big{font-size:1.6em;font-weight:700;color:var(--primary);text-align:center;padding:8px 0 12px}
+.checkline{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.9em;background:#eef3fb;padding:12px;border-radius:12px}
+.checkline input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
+
+/* pin */
+.pin-dots{display:flex;justify-content:center;gap:16px;margin:24px 0}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--primary)}
+.pin-dots i.on{background:var(--primary)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.key{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 0;font-size:1.4em;font-weight:600}
+.key:active{background:var(--soft)}
+.pin-err{color:var(--danger);text-align:center;font-size:.9em;min-height:22px;font-weight:600}
+
+/* safe send */
+.safe{text-align:center;padding-top:20px}
+.ring{width:170px;height:170px;margin:10px auto 18px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-size:48px;font-weight:700;color:var(--primary)}
+.success-ic{width:90px;height:90px;border-radius:50%;background:#e5f6ec;color:var(--ok);display:grid;place-items:center;font-size:48px;margin:24px auto 12px}
+
+/* bottom nav & help */
+.bnav{position:absolute;bottom:0;left:0;right:0;height:72px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:8px}
+.bnav button{display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px;color:var(--muted);font-weight:600}
+.bnav button.on{color:var(--primary)}
+.bnav .ic{font-size:20px}
+.help-fab{position:absolute;right:16px;bottom:86px;background:var(--accent);color:var(--deep);border-radius:999px;padding:10px 16px;font-weight:700;box-shadow:0 8px 20px -6px rgba(242,169,59,.7);font-size:15px;z-index:6}
+.mode-easy .help-fab{padding:14px 20px;font-size:17px}
+.sheet-bg{position:absolute;inset:0;background:rgba(10,30,30,.45);z-index:20;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:26px 26px 0 0;padding:20px 20px 28px;max-height:75%;overflow:auto;animation:up .2s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin-bottom:10px}
+.sheet ol{padding-left:22px;line-height:1.8;font-size:15px}
+.sheet .call{margin-top:14px;background:var(--soft);border-radius:14px;padding:12px;font-size:14px}
+
+/* login & onboarding */
+.hero{text-align:center;padding:20px 0 10px}
+.hero .logo{width:76px;height:76px;border-radius:22px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:42px;font-weight:700;margin:0 auto 12px}
+.hero h1{font-size:28px;color:var(--deep)}
+.hero p{color:var(--muted);font-size:14px}
+.demo-users{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.demo-user{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
+.demo-user .avatar{width:34px;height:34px;font-size:14px}
+.demo-user div{flex:1;line-height:1.2;font-size:14px}
+.demo-user small{color:var(--muted);font-size:12px}
+.q-card{background:#fff;border-radius:20px;padding:20px;border:1px solid var(--line);margin-top:8px}
+.q-card .qn{font-size:13px;color:var(--primary);font-weight:700}
+.q-card h3{font-size:19px;margin:8px 0 18px;line-height:1.45}
+.likert{display:flex;flex-direction:column;gap:8px}
+.lk{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-size:15px;font-weight:500;text-align:left}
+.lk .em{font-size:24px}
+.lk:hover{border-color:var(--primary);background:var(--soft)}
+.result-card{border-radius:22px;padding:22px;color:#fff;text-align:center;margin-top:10px}
+.result-card h2{font-size:22px;margin:8px 0}
+.feat-list{background:#fff;border-radius:18px;padding:14px 16px;margin-top:14px;border:1px solid var(--line);font-size:14px;line-height:1.8}
+
+/* ---------- Side panel (app view) ---------- */
+.side{display:flex;flex-direction:column;gap:18px}
+.panel{background:var(--card);border-radius:20px;padding:22px;border:1px solid var(--line)}
+.panel h2{font-size:19px;margin-bottom:10px;color:var(--deep);display:flex;align-items:center;gap:8px}
+.panel p,.panel li{font-size:15px;line-height:1.7;color:#34494b}
+.panel ul{padding-left:20px}
+.research-tag{display:inline-block;background:var(--soft);color:var(--deep);font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;margin:3px 4px 3px 0}
+.demo-ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.demo-ctrl button{padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);font-weight:600;font-size:14px;background:#fff}
+.demo-ctrl button.on{border-color:var(--primary);background:var(--soft);color:var(--deep)}
+.novel{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.novel div{background:var(--bg);border-radius:14px;padding:14px;font-size:14px;line-height:1.6}
+.novel b{display:block;color:var(--deep);font-size:15px;margin-bottom:2px}
+
+/* ---------- Admin ---------- */
+.admin-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.admin-head h1{font-size:26px;color:var(--deep)}
+.admin-head p{color:var(--muted);font-size:14px}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.abtn{padding:9px 16px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:14px}
+.abtn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+.abtn.dan{color:var(--danger);border-color:#f0c6c2}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:#fff;border-radius:18px;padding:18px;border:1px solid var(--line)}
+.kpi .k{font-size:13.5px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:30px;font-weight:700;color:var(--deep);margin-top:2px}
+.kpi .s{font-size:12.5px;color:var(--muted)}
+.kpi.alert .v{color:var(--danger)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.bars .row{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.bars .track{display:flex;flex-direction:column;gap:3px}
+.bars .bar{height:14px;border-radius:4px;min-width:2px;display:flex;align-items:center}
+.bars .bar span{font-size:11px;margin-left:calc(100% + 6px);white-space:nowrap;color:var(--muted)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.daychart{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}
+.daychart .d{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.daychart .col{width:100%;max-width:46px;background:var(--primary);border-radius:6px 6px 2px 2px;position:relative}
+.daychart .col b{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:12px;color:var(--ink)}
+.daychart small{font-size:12px;color:var(--muted)}
+.subtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subtab{padding:8px 16px;border-radius:12px;font-weight:600;font-size:14px;background:#fff;border:1.5px solid var(--line)}
+.subtab.active{background:var(--deep);color:#fff;border-color:var(--deep)}
+.tbl-wrap{background:#fff;border-radius:18px;border:1px solid var(--line);overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f3f7f5;text-align:left;padding:11px 12px;font-weight:600;color:var(--muted);position:sticky;top:0;white-space:nowrap;z-index:1}
+td{padding:10px 12px;border-top:1px solid var(--line);white-space:nowrap}
+tr.click:hover td{background:#f6faf8;cursor:pointer}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.b-hi{background:#e5f6ec;color:#17683b}.b-mid{background:var(--accent-soft);color:#8a5a00}.b-lo{background:var(--danger-soft);color:#8a2b25}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filters input,.filters select{padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:14px;background:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(10,30,30,.5);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:22px;max-width:860px;width:100%;max-height:90vh;overflow:auto;padding:26px}
+.modal h2{color:var(--deep)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:700px){.mgrid{grid-template-columns:1fr}}
+.mbox{background:var(--bg);border-radius:14px;padding:14px;font-size:14px;line-height:1.7}
+.mbox h4{margin-bottom:6px;color:var(--deep)}
+.ans-row{display:grid;grid-template-columns:150px 1fr 26px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.ans-row .t{height:9px;background:#d4e0db;border-radius:5px;overflow:hidden}
+.ans-row .t i{display:block;height:100%;background:var(--primary)}
+.timeline{max-height:260px;overflow:auto;font-size:13px}
+.timeline div{padding:6px 0;border-bottom:1px dashed var(--line)}
+.close-x{float:right;font-size:22px;width:38px;height:38px;border-radius:50%;background:var(--bg)}
+
+/* research view */
+.rtable td,.rtable th{white-space:normal;vertical-align:top;line-height:1.6;font-size:14px}
+.hint{font-size:.8em;margin-top:6px;min-height:18px;color:var(--muted)}
+.hint-ok{color:var(--ok);font-weight:600}.hint-bad{color:var(--danger);font-weight:600}
+.strength{height:6px;border-radius:3px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+.strength i{display:block;height:100%;transition:width .2s}
+.rules{list-style:none;font-size:.78em;line-height:1.75}
+.rules li{color:var(--muted)}.rules li.ok{color:var(--ok)}.rules li.bad{color:var(--danger)}
+.sms{background:#1f2d2f;color:#fff;border-radius:16px;padding:10px 14px;font-size:.85em;margin:2px 0 10px;line-height:1.5}
+.sms small{display:block;opacity:.6;font-size:.85em}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--deep);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;transition:transform .25s;z-index:200}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.foot{font-size:12.5px;color:var(--muted);text-align:center;padding:10px 0 30px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><div class="logo">ভ</div><div>ভরসা <small>Bhorsha · Research Prototype</small></div></div>
+  <nav class="tabs">
+    <button class="tab active" data-view="app" onclick="showView('app')">📱 মোবাইল অ্যাপ</button>
+    <button class="tab" data-view="admin" onclick="showView('admin')">🗄️ অ্যাডমিন ড্যাশবোর্ড</button>
+    <button class="tab" data-view="research" onclick="showView('research')">🔬 গবেষণা থেকে ডিজাইন</button>
+  </nav>
+</header>
+
+<!-- ================= APP VIEW ================= -->
+<section class="view active" id="view-app">
+  <div class="app-layout">
+    <div class="phone" id="phone">
+      <div class="screen">
+        <div class="status"><span id="clock">৯:৪১</span><span>📶 🔋</span></div>
+        <div class="scr" id="scr"></div>
+        <div id="overlay"></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="panel" id="researchPanel"></div>
+      <div class="panel">
+        <h2>🎛️ ডেমো কন্ট্রোল: মোড পরিবর্তন</h2>
+        <p>লগইন করা ব্যবহারকারীর মোড বদলে দেখুন: একই অ্যাপ গবেষণার চারটি ব্যবহারকারী-দলের জন্য কীভাবে নিজেকে বদলায়।</p>
+        <div class="demo-ctrl" id="modeCtrl"></div>
+      </div>
+      <div class="panel">
+        <h2>✨ এই অ্যাপের নতুনত্ব</h2>
+        <div class="novel">
+          <div><b>১. গবেষণা-ভিত্তিক অভিযোজিত ইন্টারফেস</b>সার্ভের ৮টি প্রশ্ন দিয়ে ব্যবহারকারীকে K-Means-এর ৪টি দলের একটিতে বসানো হয়, আর সেই অনুযায়ী অ্যাপের চেহারা ও কাজের ধরন বদলে যায়।</div>
+          <div><b>২. Safe Send (১০ সেকেন্ডের Undo)</b>টাকা পাঠানোর পর ১০ সেকেন্ড বাতিলের সুযোগ, আর প্রাপকের নাম যাচাই। গবেষণায় একমাত্র শক্তিশালী ঝুঁকি-প্রশ্ন ছিল "টাকা হারানোর ভয়" (Q12)।</div>
+          <div><b>৩. Struggle Detection</b>কে বারবার সাহায্য চাইছে, লেনদেন বাতিল করছে বা ভুল PIN দিচ্ছে, অ্যাপ তা গুনে রাখে। অ্যাডমিন দেখতে পান কোন ব্যবহারকারী অ্যাপ ছেড়ে দেওয়ার ঝুঁকিতে আছেন।</div>
+          <div><b>৪. প্রতি স্ক্রিনে ধাপে ধাপে গাইড</b>"কারো সাহায্য ছাড়াই লেনদেন" (Q16) ছিল দ্বিতীয় গুরুত্বপূর্ণ ফ্যাক্টর, তাই সাহায্য সবসময় এক ট্যাপ দূরে।</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ADMIN VIEW ================= -->
+<section class="view" id="view-admin">
+  <div class="admin-head">
+    <div><h1>🗄️ অ্যাডমিন ড্যাশবোর্ড</h1><p>সব ব্যবহারকারী, তাদের কার্যকলাপ আর লেনদেন: কে, কখন, কী করেছেন।</p></div>
+    <div class="admin-actions">
+      <button class="abtn" onclick="exportCSV('users')">⬇️ Users CSV</button>
+      <button class="abtn" onclick="exportCSV('activity')">⬇️ Activity CSV</button>
+      <button class="abtn" onclick="exportCSV('txns')">⬇️ Transactions CSV</button>
+      <button class="abtn dan" onclick="resetDemo()">↺ ডেমো ডেটা রিসেট</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="two">
+    <div class="panel"><h2>👥 ব্যবহারকারী-দল: অ্যাপ বনাম সার্ভে</h2><div class="bars" id="segBars"></div>
+      <div class="legend"><span><i style="background:var(--primary)"></i>অ্যাপ ব্যবহারকারী</span><span><i style="background:#b9cbc5"></i>সার্ভে (n = 205)</span></div></div>
+    <div class="panel"><h2>📈 গত ৭ দিনের কার্যকলাপ</h2><div class="daychart" id="dayChart"></div><p class="note" style="margin-top:6px">কলাম = দৈনিক লগইন সংখ্যা (ব্যবহারকারীরা কখন অ্যাপ ব্যবহার করছেন)</p></div>
+  </div>
+  <div class="subtabs">
+    <button class="subtab active" data-sub="users" onclick="showSub('users')">ব্যবহারকারী</button>
+    <button class="subtab" data-sub="activity" onclick="showSub('activity')">কার্যকলাপ লগ</button>
+    <button class="subtab" data-sub="txns" onclick="showSub('txns')">লেনদেন</button>
+  </div>
+  <div id="sub-users">
+    <div class="filters"><input id="userSearch" placeholder="🔍 নাম বা ফোন দিয়ে খুঁজুন" oninput="renderUsers()">
+      <select id="userSeg" onchange="renderUsers()"><option value="">সব দল</option></select>
+      <select id="userFlag" onchange="renderUsers()"><option value="">সবাই</option><option value="flag">শুধু সাহায্য প্রয়োজন</option></select></div>
+    <div class="tbl-wrap"><table id="usersTbl"></table></div>
+  </div>
+  <div id="sub-activity" style="display:none">
+    <div class="filters"><select id="actUser" onchange="renderActivity()"><option value="">সব ব্যবহারকারী</option></select>
+      <select id="actType" onchange="renderActivity()"><option value="">সব ধরন</option></select></div>
+    <div class="tbl-wrap"><table id="actTbl"></table></div>
+  </div>
+  <div id="sub-txns" style="display:none"><div class="tbl-wrap"><table id="txnTbl"></table></div></div>
+  <p class="foot">এটি গবেষণা প্রটোটাইপ, সব ডেটা কাল্পনিক (ডেমো)। বাস্তব প্রয়োগে ব্যবহারকারীর সম্মতি নিয়ে এবং ডেটা সুরক্ষা আইন মেনে তথ্য সংগ্রহ করতে হবে।</p>
+</section>
+
+<!-- ================= RESEARCH VIEW ================= -->
+<section class="view" id="view-research">
+  <div class="admin-head"><div><h1>🔬 গবেষণা থেকে ডিজাইন</h1><p>প্রতিটি ফিচার কোন গবেষণা-ফলাফল থেকে এসেছে (২০৫ জন উত্তরদাতার সার্ভে)।</p></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">সেরা Classification মডেল</div><div class="v">77.27%</div><div class="s">Random Forest · Nested 5×5 CV · Baseline 58.05%</div></div>
+    <div class="kpi"><div class="k">Usability → Intention (PLS-SEM)</div><div class="v">β = 0.369</div><div class="s">t = 5.218 · Significant</div></div>
+    <div class="kpi"><div class="k">Perceived Risk → Intention</div><div class="v">β = −0.239</div><div class="s">t = −1.375 · Not significant</div></div>
+    <div class="kpi"><div class="k">ব্যবহারকারী-দল (K-Means)</div><div class="v">K = 4</div><div class="s">Stability ARI = 0.825 (সর্বোচ্চ)</div></div>
+  </div>
+  <div class="tbl-wrap" style="max-height:none"><table class="rtable">
+    <tr><th style="width:28%">গবেষণার ফলাফল</th><th style="width:30%">প্রমাণ</th><th>অ্যাপের ফিচার</th></tr>
+    <tr><td><b>Usability হলো ব্যবহারের ইচ্ছার প্রধান চালক</b></td><td>PLS-SEM: β = 0.369, t = 5.218; Random Forest-এর শীর্ষ ৪ ফিচারের ৩টিই Usability-র</td><td>পুরো অ্যাপের মূল নীতি: কম ধাপ, বড় বাটন, পরিষ্কার ভাষা। প্রতিটি লেনদেন সর্বোচ্চ ৪ ধাপে, সাথে ধাপ-নির্দেশক।</td></tr>
+    <tr><td><b>Navigation Clear (Q15) সবচেয়ে গুরুত্বপূর্ণ ফিচার</b></td><td>Random Forest Permutation Importance = 0.187 (অন্য সবগুলোর ৩ গুণের বেশি)</td><td>স্থির নিচের নেভিগেশন বার (৩টি মাত্র ঘর), প্রতিটি স্ক্রিনে শিরোনাম আর পেছনে যাওয়ার বাটন, হোম স্ক্রিনে মূল কাজগুলো সরাসরি।</td></tr>
+    <tr><td><b>Transactions Without Help (Q16) দ্বিতীয় শীর্ষ ফিচার</b></td><td>Permutation Importance = 0.054</td><td>প্রতিটি স্ক্রিনে "সাহায্য" বাটন, যা ওই স্ক্রিনের ধাপগুলো বুঝিয়ে দেয়। সহজ মোডে গাইড সবসময় খোলা থাকে।</td></tr>
+    <tr><td><b>৪টি ব্যবহারকারী-দল আছে, যাদের চাহিদা আলাদা</b></td><td>K-Means, K = 4; High Intention: 44% / 61% / 61% / 67.5%</td><td>অভিযোজিত ইন্টারফেস: সহজ মোড, নিরাপদ মোড, স্ট্যান্ডার্ড মোড, প্রো মোড। অনবোর্ডিংয়ে সার্ভের একই ৮টি প্রশ্ন দিয়ে দল নির্ধারণ।</td></tr>
+    <tr><td><b>"Struggling Users"-দের ইচ্ছা সবচেয়ে কম (44%)</b></td><td>Cluster 0: Usability 3.64 (সর্বনিম্ন)</td><td>সহজ মোড (২×২ বড় টাইল, বড় লেখা) + Struggle Detection: অ্যাডমিন তাদের চিহ্নিত করে সাহায্য করতে পারেন।</td></tr>
+    <tr><td><b>"Cautious but Capable": ঝুঁকি-চিন্তা সবচেয়ে বেশি (4.29), তবু ইচ্ছা 61%</b></td><td>Cluster 1</td><td>নিরাপদ মোড: নিরাপত্তা কার্ড, প্রাপকের নাম মিলিয়ে দেখার বাধ্যতামূলক চেকবক্স।</td></tr>
+    <tr><td><b>Fear of Money Loss (Q12) একমাত্র শক্তিশালী ঝুঁকি-প্রশ্ন</b></td><td>Outer loading = 0.808 (বাকিগুলো দুর্বল)</td><td>Safe Send: পাঠানোর পর ১০ সেকেন্ড Undo, প্রাপকের নাম যাচাই, লেনদেনের আগে পূর্ণ রিভিউ স্ক্রিন।</td></tr>
+    <tr><td><b>Perceived Risk-এর সামগ্রিক প্রভাব significant নয়</b></td><td>t = −1.375; robustness-এর তিনটি মডেলেই একই ফল</td><td>নিরাপত্তা ফিচারগুলো লেনদেনের পথে বাধা না হয়ে পাশে থাকে। জোর দেওয়া হয়েছে সহজ ব্যবহারে।</td></tr>
+  </table></div>
+  <p class="foot">নোট: অ্যাপের "Intention Rate" হলো সার্ভেতে সেই দলের High-Intention উত্তরদাতাদের শতাংশ। এটা কোনো ব্যক্তির ভবিষ্যদ্বাণী নয়।</p>
+</section>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================================
+   ভরসা (Bhorsha) — research-driven mobile banking prototype
+   Data source for segments: K-Means (K=4) on survey items Q9–Q16, n = 205
+   ====================================================================== */
+
+// ---------- Research constants (from the survey analysis) ----------
+const QUESTIONS = [
+  {id:"Q9",  short:"নিরাপদ নয় মনে হয়",      text:"মোবাইল ব্যাংকিং আমার কাছে নিরাপদ মনে হয় না।"},
+  {id:"Q10", short:"প্রতারণা/হ্যাকিং ভয়",      text:"প্রতারণা বা হ্যাকিং নিয়ে আমি চিন্তিত।"},
+  {id:"Q11", short:"গোপনীয়তা নিয়ে চিন্তা",    text:"আমার ব্যক্তিগত তথ্যের গোপনীয়তা নিয়ে আমি চিন্তিত।"},
+  {id:"Q12", short:"টাকা হারানোর ভয়",         text:"মোবাইল ব্যাংকিংয়ে টাকা হারানোর ভয় পাই।"},
+  {id:"Q13", short:"ব্যবহার সহজ",             text:"মোবাইল ব্যাংকিং ব্যবহার করা সহজ।"},
+  {id:"Q14", short:"ইন্টারফেস সরল",           text:"অ্যাপের ইন্টারফেস সহজ-সরল।"},
+  {id:"Q15", short:"নেভিগেশন পরিষ্কার",        text:"অ্যাপে কোথায় কী আছে সহজে বুঝতে পারি।"},
+  {id:"Q16", short:"সাহায্য ছাড়া লেনদেন",       text:"কারো সাহায্য ছাড়াই লেনদেন করতে পারি।"}
+];
+const LIKERT = [
+  {v:1,em:"😟",t:"একদম একমত নই"},{v:2,em:"🙁",t:"একমত নই"},{v:3,em:"😐",t:"নিরপেক্ষ"},
+  {v:4,em:"🙂",t:"একমত"},{v:5,em:"😄",t:"পুরোপুরি একমত"}];
+const ITEM_SD = [1.089,0.966,1.338,1.056,0.609,0.742,0.637,0.910];
+const SEGMENTS = [
+  {id:0,bn:"সংগ্রামী ব্যবহারকারী",en:"Struggling Users",mode:"easy",n:52,hi:44.2,color:"var(--seg0)",
+   centroid:[3.10,4.10,2.69,4.27,3.87,3.37,3.81,3.52]},
+  {id:1,bn:"সতর্ক কিন্তু দক্ষ",en:"Cautious but Capable",mode:"secure",n:62,hi:61.3,color:"var(--seg1)",
+   centroid:[4.05,4.87,4.13,4.13,4.11,4.35,4.47,4.37]},
+  {id:2,bn:"নির্ভয় ব্যবহারকারী",en:"Low-Fear Users",mode:"standard",n:51,hi:60.8,color:"var(--seg2)",
+   centroid:[2.94,3.65,3.94,2.29,4.37,3.94,4.37,4.76]},
+  {id:3,bn:"আত্মবিশ্বাসী ব্যবহারকারী",en:"Confident Users",mode:"pro",n:40,hi:67.5,color:"var(--seg3)",
+   centroid:[3.25,3.30,2.00,4.05,4.97,4.92,3.70,4.38]}
+];
+const MODES = {
+  easy:    {bn:"সহজ মোড",    ic:"🧭", bg:"#fde8e2", fg:"#a2442b", desc:"বড় বাটন, বড় লেখা, শুধু মূল ৪টি কাজ, আর সবসময় খোলা ধাপে-ধাপে গাইড।"},
+  secure:  {bn:"নিরাপদ মোড", ic:"🛡️", bg:"#e3eaf5", fg:"#2b4466", desc:"সব ফিচার, সাথে নিরাপত্তা কার্ড আর প্রতিটি লেনদেনে প্রাপকের নাম মিলিয়ে দেখার ধাপ।"},
+  standard:{bn:"স্ট্যান্ডার্ড মোড",ic:"⭐", bg:"#dff3f0", fg:"#1c6e65", desc:"ভারসাম্যপূর্ণ ইন্টারফেস, সব মূল ফিচার এক জায়গায়।"},
+  pro:     {bn:"প্রো মোড",   ic:"⚡", bg:"#ece4f6", fg:"#5c3f86", desc:"কমপ্যাক্ট লেআউট, বেশি ফিচার এক স্ক্রিনে, প্রিয় প্রাপকদের কাছে দ্রুত টাকা পাঠানো।"}
+};
+const TXN_META = {
+  send:{bn:"টাকা পাঠানো",ic:"💸"}, receive:{bn:"টাকা গ্রহণ",ic:"📥"},
+  recharge:{bn:"মোবাইল রিচার্জ",ic:"📱"}, bill:{bn:"বিল পেমেন্ট",ic:"🧾"}
+};
+const ACT_LABEL = {
+  register:"নিবন্ধন", onboarding:"অনবোর্ডিং সম্পন্ন", login:"লগইন", logout:"লগআউট",
+  view:"স্ক্রিন দেখা", help:"সাহায্য চাওয়া", txn_start:"লেনদেন শুরু", txn_complete:"লেনদেন সম্পন্ন",
+  txn_cancel:"লেনদেন বাতিল", undo:"Safe Send Undo", pin_error:"ভুল PIN", mode_change:"মোড পরিবর্তন",
+  balance_view:"ব্যালেন্স দেখা"
+};
+const OPERATORS = ["গ্রামীণফোন","রবি","বাংলালিংক","টেলিটক","এয়ারটেল"];
+const BILLERS = [{k:"elec",bn:"বিদ্যুৎ বিল",ic:"💡"},{k:"water",bn:"পানির বিল",ic:"🚰"},
+                 {k:"gas",bn:"গ্যাস বিল",ic:"🔥"},{k:"net",bn:"ইন্টারনেট বিল",ic:"🌐"}];
+
+// ---------- Helpers ----------
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const PIN_LEN = 5, DEMO_PIN = "13579", MAX_TXN = 25000;
+const OP_PREFIX = {"013":"গ্রামীণফোন","017":"গ্রামীণফোন","018":"রবি","019":"বাংলালিংক","014":"বাংলালিংক","015":"টেলিটক","016":"এয়ারটেল"};
+const REG_STEPS = ["আপনার তথ্য","OTP যাচাই","৮টি ছোট প্রশ্ন","আপনার মোড"];
+const validPhone = p => /^01[3-9]\d{8}$/.test(p);
+const normDigits = v => String(v).replace(/[০-৯]/g, d => BN_DIGITS.indexOf(d));
+function phoneHint(p){
+  if (!p) return `<span>১১ সংখ্যার নম্বর, 01 দিয়ে শুরু</span>`;
+  if (!/^0/.test(p) || (p.length >= 2 && !p.startsWith("01"))) return `<span class="hint-bad">⚠️ নম্বর অবশ্যই 01 দিয়ে শুরু হবে</span>`;
+  if (p.length >= 3 && !OP_PREFIX[p.slice(0,3)]) return `<span class="hint-bad">⚠️ সঠিক অপারেটর কোড নয় (013 থেকে 019)</span>`;
+  if (p.length < 11) return `<span>আরও ${toBn(11 - p.length)}টি সংখ্যা বাকি (${toBn(p.length)}/১১)</span>`;
+  return `<span class="hint-ok">✓ সঠিক নম্বর · ${OP_PREFIX[p.slice(0,3)]}</span>`;
+}
+function cleanDigits(el, max, label){
+  const raw = normDigits(el.value); let v = raw.replace(/\D/g, ""), warn = "";
+  if (/\D/.test(raw)) warn = "শুধু সংখ্যা দেওয়া যাবে";
+  if (v.length > max) { v = v.slice(0, max); warn = `${label || ""}${toBn(max)} সংখ্যার বেশি দেওয়া যাবে না`; }
+  el.value = v; return warn;
+}
+function phoneInput(el, hintId){
+  const warn = cleanDigits(el, 11, "মোবাইল নম্বরে ");
+  const h = hintId && document.getElementById(hintId);
+  if (h) h.innerHTML = warn ? `<span class="hint-bad">⚠️ ${warn}</span>` : phoneHint(el.value);
+  else if (warn) toast("⚠️ " + warn);
+  return el.value;
+}
+function digitsOnly(el, max){ const w = cleanDigits(el, max); if (w) toast("⚠️ " + w); }
+function pinRules(pin, phone){
+  const seqUp = "01234567890", seqDown = "09876543210";
+  return [
+    {ok: pin.length === PIN_LEN, t: `ঠিক ${toBn(PIN_LEN)}টি সংখ্যা`},
+    {ok: pin.length > 0 && !/^(\d)\1+$/.test(pin), t: "সব সংখ্যা একই নয় (যেমন ১১১১১ নয়)"},
+    {ok: pin.length === PIN_LEN && !seqUp.includes(pin) && !seqDown.includes(pin), t: "ক্রমিক নয় (যেমন ১২৩৪৫ বা ৫৪৩২১ নয়)"},
+    {ok: pin.length === PIN_LEN && !/^(\d\d)\1\d$/.test(pin) && !/^(\d)(\d)\1\2\1$/.test(pin), t: "পুনরাবৃত্ত প্যাটার্ন নয় (যেমন ১২১২১ নয়)"},
+    {ok: pin.length === PIN_LEN && !(phone || "").includes(pin), t: "মোবাইল নম্বরের অংশ নয়"}
+  ];
+}
+function pinRulesHTML(pin, phone){
+  const rules = pinRules(pin, phone), passed = rules.filter(r => r.ok).length;
+  const col = passed <= 2 ? "var(--danger)" : passed <= 4 ? "var(--accent)" : "var(--ok)";
+  const lbl = !pin ? "" : passed <= 2 ? "দুর্বল" : passed <= 4 ? "মাঝারি" : "শক্তিশালী ✓";
+  return `<div class="strength"><i style="width:${pin ? passed / 5 * 100 : 0}%;background:${col}"></i></div>
+    <div class="hint" style="margin:0 0 4px">${pin ? `PIN-এর শক্তি: <b style="color:${col}">${lbl}</b>` : "শক্তিশালী PIN-এর নিয়ম:"}</div>
+    <ul class="rules">${rules.map(r => `<li class="${!pin ? "" : r.ok ? "ok" : "bad"}">${!pin ? "○" : r.ok ? "✓" : "✗"} ${r.t}</li>`).join("")}</ul>`;
+}
+const toBn = s => String(s).replace(/\d/g, d => BN_DIGITS[d]);
+const money = n => "৳" + toBn(Math.round(n).toLocaleString("en-IN"));
+const moneyEn = n => "৳" + Math.round(n).toLocaleString("en-IN");
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const initials = name => (name || "?").trim().charAt(0);
+function ago(ts){
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return "এইমাত্র";
+  if (m < 60) return toBn(m) + " মিনিট আগে";
+  const h = Math.floor(m / 60); if (h < 24) return toBn(h) + " ঘণ্টা আগে";
+  return toBn(Math.floor(h / 24)) + " দিন আগে";
+}
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"}) + " " +
+         d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+}
+function toast(msg){ const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
+
+function assignSegment(ans){
+  let best = 0, bestD = Infinity;
+  SEGMENTS.forEach(s => {
+    const dist = s.centroid.reduce((acc, c, i) => acc + ((ans[i] - c) / ITEM_SD[i]) ** 2, 0);
+    if (dist < bestD) { bestD = dist; best = s.id; }
+  });
+  return best;
+}
+const riskScore = a => (a[0] + a[1] + a[2] + a[3]) / 4;
+const usabScore = a => (a[4] + a[5] + a[6] + a[7]) / 4;
+
+// ---------- Database (localStorage with in-memory fallback) ----------
+const DB_KEY = "bhorsha_db_v2";
+function loadDB(){ try { const s = localStorage.getItem(DB_KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
+function saveDB(){ try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch(e){} }
+
+function seedDB(){
+  let seed = 20251122;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const names = [["রহিম উদ্দিন","M"],["ফাতেমা খাতুন","F"],["করিম মিয়া","M"],["নুসরাত জাহান","F"],["আব্দুল হক","M"],
+    ["সালমা বেগম","F"],["তানভীর আহমেদ","M"],["রুমানা আক্তার","F"],["জাহিদ হাসান","M"],["শাহনাজ পারভীন","F"],
+    ["মিজানুর রহমান","M"],["সুমাইয়া ইসলাম","F"],["আরিফ হোসেন","M"],["নাজমা বেগম","F"],["রফিকুল ইসলাম","M"],
+    ["শিরিন সুলতানা","F"],["কামরুল হাসান","M"],["মরিয়ম আক্তার","F"]];
+  const segPlan = [0,1,2,3,0,1,2,3,0,1,1,2,0,3,1,2,0,1];
+  const now = Date.now(), DAY = 86400000;
+  const d = {users:[], txns:[], activity:[], createdAt: now};
+  names.forEach(([name, g], i) => {
+    const s = SEGMENTS[segPlan[i]];
+    const ans = s.centroid.map(c => Math.max(1, Math.min(5, Math.round(c + (rnd() - .5) * 1.2))));
+    const seg = assignSegment(ans);
+    d.users.push({id:"u" + (i + 1), name, gender:g, phone:"01" + pick(["7","8","9","6","5","3"]) + String(10000000 + Math.floor(rnd() * 89999999)),
+      pin:DEMO_PIN, age:30 + Math.floor(rnd() * 31), answers:ans, segment:seg, mode:SEGMENTS[seg].mode,
+      balance:2000 + Math.floor(rnd() * 48) * 1000, createdAt: now - (8 + Math.floor(rnd() * 20)) * DAY});
+  });
+  const log = (userId, type, detail, ts) => d.activity.push({id:"a" + d.activity.length, userId, type, detail, ts});
+  d.users.forEach(u => {
+    log(u.id, "register", "নতুন অ্যাকাউন্ট", u.createdAt);
+    log(u.id, "onboarding", "দল: " + SEGMENTS[u.segment].bn, u.createdAt + 60000);
+    const helpP = [0.55, 0.15, 0.1, 0.05][u.segment], pinErrP = [0.3, 0.08, 0.06, 0.04][u.segment];
+    const cancelP = [0.3, 0.12, 0.08, 0.05][u.segment], undoP = [0.08, 0.15, 0.04, 0.03][u.segment];
+    for (let day = 6; day >= 0; day--) {
+      const sessions = rnd() < 0.7 ? 1 + Math.floor(rnd() * 2) : 0;
+      for (let s = 0; s < sessions; s++) {
+        let t = now - day * DAY - Math.floor(rnd() * 14 * 3600000) - 3600000;
+        if (t > now - 60000) t = now - 60000 - Math.floor(rnd() * 3600000);
+        log(u.id, "login", "", t);
+        if (rnd() < pinErrP) log(u.id, "pin_error", "লগইনে ভুল PIN", t + 20000);
+        if (rnd() < helpP) log(u.id, "help", "হোম স্ক্রিন", t + 40000);
+        const actions = 1 + Math.floor(rnd() * 2);
+        for (let k = 0; k < actions; k++) {
+          t += 60000 + Math.floor(rnd() * 180000);
+          const r = rnd();
+          if (r < 0.2) { log(u.id, "balance_view", "", t); continue; }
+          const type = r < 0.6 ? "send" : r < 0.82 ? "recharge" : "bill";
+          log(u.id, "txn_start", TXN_META[type].bn, t);
+          if (rnd() < helpP) log(u.id, "help", TXN_META[type].bn + " স্ক্রিন", t + 15000);
+          if (rnd() < cancelP) { log(u.id, "txn_cancel", TXN_META[type].bn, t + 50000); continue; }
+          if (type === "send" && rnd() < undoP) { log(u.id, "undo", "Safe Send-এ বাতিল", t + 70000); continue; }
+          let amount, to, meta = "";
+          if (type === "send") {
+            const other = pick(d.users.filter(x => x.id !== u.id));
+            amount = pick([200,500,1000,1500,2000,3000,5000]); to = other.name;
+            d.txns.push({id:"t" + d.txns.length, userId:other.id, type:"receive", party:u.name, amount, ts:t + 80000, status:"সম্পন্ন"});
+          } else if (type === "recharge") { amount = pick([20,50,100,200,300]); to = "01" + Math.floor(rnd()*1e9).toString().padStart(9,"0"); meta = pick(OPERATORS); }
+          else { const b = pick(BILLERS); amount = pick([450,800,1200,1650,2100]); to = b.bn; }
+          d.txns.push({id:"t" + d.txns.length, userId:u.id, type, party:to, meta, amount, ts:t + 80000, status:"সম্পন্ন"});
+          log(u.id, "txn_complete", TXN_META[type].bn + " " + moneyEn(amount), t + 80000);
+        }
+        log(u.id, "logout", "", t + 300000 > now ? now - 30000 : t + 300000);
+      }
+    }
+  });
+  d.activity.sort((a, b) => a.ts - b.ts);
+  return d;
+}
+let db = loadDB() || seedDB();
+saveDB();
+
+function logAct(type, detail){
+  if (!S.user) return;
+  db.activity.push({id:uid("a"), userId:S.user.id, type, detail:detail || "", ts:Date.now()});
+  saveDB();
+}
+function userStats(u){
+  const acts = db.activity.filter(a => a.userId === u.id);
+  const week = Date.now() - 7 * 86400000;
+  const recent = acts.filter(a => a.ts >= week);
+  const c = t => recent.filter(a => a.type === t).length;
+  const help = c("help"), cancel = c("txn_cancel"), undo = c("undo"), pinErr = c("pin_error"), done = c("txn_complete");
+  const struggle = help * 2 + cancel * 2 + undo + pinErr * 3;
+  const flag = struggle >= 10 || (u.segment === 0 && struggle >= 6);
+  const last = acts.length ? Math.max(...acts.map(a => a.ts)) : u.createdAt;
+  const txns = db.txns.filter(t => t.userId === u.id);
+  return {help, cancel, undo, pinErr, done, struggle, flag, last, txnCount:txns.length, sessions:c("login")};
+}
+
+// ---------- App state ----------
+const S = {screen:"login", user:null, flow:{}, pin:"", pinTries:0, help:false};
+const screenTitles = {login:"লগইন", register:"নিবন্ধন", otp:"OTP যাচাই", onboard:"অনবোর্ডিং", onboardResult:"আপনার মোড", home:"হোম",
+  send:"টাকা পাঠান", recharge:"মোবাইল রিচার্জ", bill:"বিল পেমেন্ট", pin:"PIN", safe:"Safe Send", receipt:"রসিদ",
+  history:"লেনদেনের ইতিহাস", safety:"নিরাপত্তা কেন্দ্র", profile:"প্রোফাইল"};
+
+function go(screen, extra){
+  S.screen = screen; S.help = false;
+  if (extra) Object.assign(S, extra);
+  if (S.user && !["pin","safe"].includes(screen)) logAct("view", screenTitles[screen] || screen);
+  render();
+  document.getElementById("scr").scrollTop = 0;
+}
+
+// ---------- Rendering ----------
+function render(){
+  const phone = document.getElementById("phone");
+  phone.className = "phone" + (S.user ? " mode-" + S.user.mode : "");
+  const scr = document.getElementById("scr");
+  const fn = SCREENS[S.screen] || SCREENS.login;
+  scr.innerHTML = fn();
+  renderOverlay();
+  renderSide();
+}
+function renderOverlay(){
+  const ov = document.getElementById("overlay");
+  const inApp = S.user && !["login","register","otp","onboard","onboardResult","pin","safe"].includes(S.screen);
+  let h = "";
+  if (inApp) {
+    h += `<button class="help-fab" onclick="openHelp()">❓ সাহায্য</button>`;
+    h += `<nav class="bnav">
+      <button class="${S.screen==='home'?'on':''}" onclick="go('home')"><span class="ic">🏠</span>হোম</button>
+      <button class="${S.screen==='history'?'on':''}" onclick="go('history')"><span class="ic">📜</span>ইতিহাস</button>
+      <button class="${S.screen==='profile'?'on':''}" onclick="go('profile')"><span class="ic">👤</span>প্রোফাইল</button></nav>`;
+  }
+  if (S.help) {
+    const g = HELP[S.screen] || HELP.home;
+    h += `<div class="sheet-bg" onclick="if(event.target===this){S.help=false;renderOverlay()}"><div class="sheet">
+      <h3>❓ ${g.t}</h3><ol>${g.steps.map(s => `<li>${s}</li>`).join("")}</ol>
+      <div class="call">📞 এখনও সমস্যা? হেল্পলাইনে কল করুন: <b>১৬২xx</b> (২৪ ঘণ্টা, বাংলায়)</div>
+      <button class="btn" onclick="S.help=false;renderOverlay()">বুঝেছি</button></div></div>`;
+  }
+  ov.innerHTML = h;
+}
+function openHelp(){ S.help = true; logAct("help", screenTitles[S.screen] || S.screen); renderOverlay(); }
+
+const HELP = {
+  home:{t:"হোম স্ক্রিন কীভাবে ব্যবহার করবেন", steps:["উপরের সবুজ কার্ডে ট্যাপ করলে আপনার ব্যালেন্স দেখা যাবে।","যে কাজ করতে চান তার বাটনে চাপুন: টাকা পাঠান, রিচার্জ বা বিল।","নিচের বার থেকে ইতিহাস ও প্রোফাইলে যাওয়া যায়।","যেকোনো সময় হলুদ \"সাহায্য\" বাটনে চাপুন।"]},
+  send:{t:"কীভাবে টাকা পাঠাবেন", steps:["প্রাপকের ১১ সংখ্যার মোবাইল নম্বর লিখুন।","সবুজ বাক্সে প্রাপকের নাম মিলিয়ে নিন: নাম ঠিক থাকলেই এগোন।","টাকার পরিমাণ লিখুন বা নিচের বাটন থেকে বেছে নিন।","সব তথ্য দেখে নিশ্চিত করুন, তারপর PIN দিন।","পাঠানোর পর ১০ সেকেন্ড \"বাতিল\" করার সুযোগ থাকবে।"]},
+  recharge:{t:"কীভাবে রিচার্জ করবেন", steps:["যে নম্বরে রিচার্জ করবেন সেটি লিখুন।","অপারেটর বেছে নিন।","টাকার পরিমাণ বেছে নিন, তারপর PIN দিন।"]},
+  bill:{t:"কীভাবে বিল দেবেন", steps:["কোন বিল দেবেন বেছে নিন।","বিলের কাগজে লেখা গ্রাহক নম্বর লিখুন।","টাকার পরিমাণ লিখে PIN দিন।"]},
+  history:{t:"লেনদেনের ইতিহাস", steps:["এখানে আপনার সব লেনদেন নতুন থেকে পুরনো ক্রমে আছে।","লাল টাকা মানে আপনি পাঠিয়েছেন, সবুজ মানে পেয়েছেন।"]},
+  profile:{t:"প্রোফাইল ও মোড", steps:["এখান থেকে আপনার মোড বদলাতে পারবেন।","মোড বদলালে হোম স্ক্রিনের চেহারা বদলে যাবে।","লগআউট করতে নিচের বাটনে চাপুন।"]},
+  safety:{t:"নিরাপত্তা কেন্দ্র", steps:["আপনার অ্যাকাউন্টের নিরাপত্তা অবস্থা এখানে দেখুন।","কেউ PIN বা OTP চাইলে কখনো দেবেন না।"]},
+  otp:{t:"OTP কীভাবে দেবেন", steps:["আপনার মোবাইলে SMS-এ একটি ৬ সংখ্যার কোড আসবে।","কোডটি বাক্সে লিখে \"যাচাই করুন\" চাপুন।","কোড না এলে ৩০ সেকেন্ড পর \"আবার OTP পাঠান\" চাপুন।","কাউকে এই কোড বলবেন না, ব্যাংকও কখনো চায় না।"]},
+  receipt:{t:"রসিদ", steps:["লেনদেন আইডিটি সংরক্ষণ করুন।","\"হোমে ফিরুন\" চাপলে মূল স্ক্রিনে যাবেন।"]}
+};
+
+function header(title, backTo){
+  return `<div class="back"><button onclick="${backTo}">←</button>${title}</div>`;
+}
+function stepBar(cur, total, labels){
+  return `<div class="steps">${Array.from({length:total},(_, i) => `<i class="${i < cur ? 'on' : ''}"></i>`).join("")}</div>
+          <div class="step-lbl">ধাপ ${toBn(cur)}/${toBn(total)}: ${labels[cur - 1]}</div>`;
+}
+function guideIfEasy(text){
+  return S.user && S.user.mode === "easy" ? `<div class="guide-banner"><span>🧭</span><div>${text}</div></div>` : "";
+}
+function modePill(){
+  const m = MODES[S.user.mode];
+  return `<span class="mode-pill" style="background:${m.bg};color:${m.fg}">${m.ic} ${m.bn}</span>`;
+}
+
+const SCREENS = {
+  login(){
+    const demos = [db.users[0], db.users[1], db.users[2], db.users[3]].filter(Boolean);
+    return `<div class="hero"><div class="logo">ভ</div><h1>ভরসা</h1><p>নিরাপদ লেনদেন, আপনার মতো করে</p></div>
+      <label class="f">মোবাইল নম্বর</label>
+      <input class="inp" id="lgPhone" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(S.flow.loginPhone||'')}" oninput="phoneInput(this,'lgHint')">
+      <div class="hint" id="lgHint">${phoneHint(S.flow.loginPhone||'')}</div>
+      <button class="btn" onclick="loginNext()">পরবর্তী</button>
+      <button class="btn ghost" onclick="S.flow={};go('register')">নতুন অ্যাকাউন্ট খুলুন</button>
+      <p class="note" style="margin-top:18px"><b>ডেমো অ্যাকাউন্ট</b> (PIN: ১৩৫৭৯), চার দলের একজন করে:</p>
+      <div class="demo-users">${demos.map(u => `<button class="demo-user" onclick="const e=document.getElementById('lgPhone');e.value='${u.phone}';phoneInput(e,'lgHint')">
+        <span class="avatar" style="background:${SEGMENTS[u.segment].color}">${initials(u.name)}</span>
+        <div>${esc(u.name)}<br><small>${SEGMENTS[u.segment].bn} → ${MODES[u.mode].bn}</small></div></button>`).join("")}</div>`;
+  },
+  register(){
+    const f = S.flow;
+    return header("নতুন অ্যাকাউন্ট", "go('login')") + stepBar(1, 4, REG_STEPS) + `
+      <label class="f">পূর্ণ নাম (NID অনুযায়ী)</label><input class="inp" id="rgName" value="${esc(f.name||'')}" placeholder="যেমন: রহিম উদ্দিন" oninput="keepReg()">
+      <label class="f">মোবাইল নম্বর</label><input class="inp" id="rgPhone" type="tel" inputmode="numeric" value="${esc(f.phone||'')}" placeholder="01XXXXXXXXX" oninput="phoneInput(this,'rgPhoneHint');keepReg();updatePinRules()">
+      <div class="hint" id="rgPhoneHint">${phoneHint(f.phone||'')}</div>
+      <label class="f">বয়স</label><input class="inp" id="rgAge" inputmode="numeric" value="${esc(f.age||'')}" placeholder="যেমন: 35" oninput="digitsOnly(this,2);keepReg()">
+      <label class="f">লিঙ্গ</label><div class="chips">
+        <button class="chip ${f.gender==='M'?'on':''}" onclick="keepReg();S.flow.gender='M';render()">পুরুষ</button>
+        <button class="chip ${f.gender==='F'?'on':''}" onclick="keepReg();S.flow.gender='F';render()">মহিলা</button></div>
+      <label class="f">${toBn(PIN_LEN)} সংখ্যার গোপন PIN তৈরি করুন</label>
+      <input class="inp" id="rgPin" type="password" inputmode="numeric" autocomplete="new-password" value="${esc(f.pin||'')}" placeholder="•••••" oninput="digitsOnly(this,PIN_LEN);keepReg();updatePinRules()">
+      <div id="pinRules">${pinRulesHTML(f.pin||'', f.phone||'')}</div>
+      <label class="f">PIN আবার লিখুন</label>
+      <input class="inp" id="rgPin2" type="password" inputmode="numeric" autocomplete="new-password" value="${esc(f.pin2||'')}" placeholder="•••••" oninput="digitsOnly(this,PIN_LEN);keepReg();updatePinRules()">
+      <div class="hint" id="pin2Hint">${pin2Hint()}</div>
+      <div class="pin-err" id="rgErr"></div>
+      <button class="btn" onclick="registerNext()">📩 OTP পাঠান</button>`;
+  },
+  otp(){
+    const f = S.flow, wait = Math.max(0, 30 - Math.floor((Date.now() - f.otpSent) / 1000));
+    return `<div class="sms">📩 <b>ভরসা</b> · এইমাত্র<br>আপনার যাচাই কোড: <b style="font-size:1.15em;letter-spacing:2px">${toBn(f.otp)}</b>। ৫ মিনিটের জন্য বৈধ। কাউকে বলবেন না।<small>ডেমো: বাস্তবে কোডটি SMS-এ আসবে</small></div>`
+      + header("নম্বর যাচাই", "go('register')") + stepBar(2, 4, REG_STEPS) + `
+      <p class="note" style="margin-top:-4px"><b>${toBn(f.phone)}</b> নম্বরে একটি ৬ সংখ্যার কোড পাঠানো হয়েছে।</p>
+      <input class="inp" id="otpIn" inputmode="numeric" autocomplete="one-time-code" placeholder="– – – – – –" oninput="digitsOnly(this,6)" style="letter-spacing:10px;text-align:center;font-size:1.6em;margin-top:12px">
+      <div class="pin-err" id="otpErr">${f.otpMsg||''}</div>
+      <button class="btn" onclick="verifyOtp()">যাচাই করুন</button>
+      <button class="btn ghost" id="resendBtn" ${wait > 0 ? 'disabled' : ''} onclick="resendOtp()">${wait > 0 ? `আবার পাঠান (${toBn(wait)} সে.)` : 'আবার OTP পাঠান'}</button>`;
+  },
+  onboard(){
+    const i = S.flow.q || 0, q = QUESTIONS[i];
+    return header("আপনাকে একটু জানি", i ? "S.flow.q--;render()" : "go('login')") + stepBar(3, 4, REG_STEPS) + `
+      <p class="note" style="margin:-6px 0 6px">আপনার উত্তর দেখে অ্যাপটি আপনার সুবিধামতো সাজানো হবে।</p>
+      <div class="q-card"><div class="qn">প্রশ্ন ${toBn(i + 1)}/${toBn(QUESTIONS.length)}</div><h3>${q.text}</h3>
+      <div class="likert">${LIKERT.map(l => `<button class="lk" onclick="answer(${l.v})"><span class="em">${l.em}</span>${l.t}</button>`).join("")}</div></div>`;
+  },
+  onboardResult(){
+    const u = S.user, s = SEGMENTS[u.segment], m = MODES[u.mode];
+    return stepBar(4, 4, REG_STEPS) + `
+      <div class="result-card" style="background:${s.color}"><div style="font-size:46px">${m.ic}</div>
+        <p style="opacity:.9">আপনার জন্য চালু হয়েছে</p><h2>${m.bn}</h2><p style="font-size:14px;opacity:.9">${m.desc}</p></div>
+      <div class="feat-list"><b>কেন এই মোড?</b><br>আপনার উত্তর গবেষণার <b>"${s.bn}"</b> দলের সাথে সবচেয়ে বেশি মেলে।
+        সার্ভেতে এই দলে ছিলেন ${toBn(s.n)} জন।<br>
+        ঝুঁকি-চিন্তা: <b>${toBn(riskScore(u.answers).toFixed(1))}/৫</b> · ব্যবহারের স্বাচ্ছন্দ্য: <b>${toBn(usabScore(u.answers).toFixed(1))}/৫</b></div>
+      <p class="note">প্রোফাইল থেকে যেকোনো সময় মোড বদলাতে পারবেন।</p>
+      <button class="btn" onclick="go('home')">শুরু করুন</button>`;
+  },
+  home(){
+    const u = S.user, mode = u.mode;
+    const acts = {
+      send:`<button class="act" onclick="startFlow('send')"><span class="ic">💸</span>টাকা পাঠান</button>`,
+      recharge:`<button class="act" onclick="startFlow('recharge')"><span class="ic">📱</span>রিচার্জ</button>`,
+      bill:`<button class="act" onclick="startFlow('bill')"><span class="ic">🧾</span>বিল দিন</button>`,
+      balance:`<button class="act" onclick="toggleBalance()"><span class="ic">💰</span>ব্যালেন্স দেখুন</button>`,
+      history:`<button class="act" onclick="go('history')"><span class="ic">📜</span>ইতিহাস</button>`,
+      safety:`<button class="act" onclick="go('safety')"><span class="ic">🛡️</span>নিরাপত্তা</button>`,
+      profile:`<button class="act" onclick="go('profile')"><span class="ic">⚙️</span>সেটিংস</button>`,
+      help:`<button class="act" onclick="openHelp()"><span class="ic">📞</span>হেল্পলাইন</button>`
+    };
+    const order = {easy:["send","recharge","bill","balance"], secure:["send","recharge","bill","history","safety","profile"],
+                   standard:["send","recharge","bill","history","safety","profile"], pro:["send","recharge","bill","history","safety","profile","balance","help"]}[mode];
+    const myTx = db.txns.filter(t => t.userId === u.id).sort((a, b) => b.ts - a.ts);
+    const favs = [...new Set(myTx.filter(t => t.type === "send").map(t => t.party))].slice(0, 4);
+    const st = userStats(u);
+    let h = `<div class="app-head"><span class="avatar" style="background:${SEGMENTS[u.segment].color}">${initials(u.name)}</span>
+      <div class="who"><b>${esc(u.name)}</b><br><span>${toBn(u.phone)}</span></div>${modePill()}</div>`;
+    h += guideIfEasy("<b>স্বাগতম!</b> টাকা পাঠাতে প্রথম বড় বাটনটি চাপুন। কোথাও আটকে গেলে নিচের হলুদ <b>\"সাহায্য\"</b> বাটন চাপুন।");
+    h += `<div class="balance-card"><div class="lbl">আপনার ব্যালেন্স</div>${S.showBal
+      ? `<div class="balance-amt">${money(u.balance)}</div><button class="balance-btn" onclick="toggleBalance()">লুকান</button>`
+      : `<button class="balance-btn" onclick="toggleBalance()">👆 ট্যাপ করে ব্যালেন্স দেখুন</button>`}</div>`;
+    if (mode === "secure") {
+      h += `<div class="trust-card"><b>🛡️ আপনার অ্যাকাউন্ট সুরক্ষিত</b>
+        <div class="trust-row"><span>শেষ লগইন</span><span>${ago(st.last)}</span></div>
+        <div class="trust-row"><span>এই সপ্তাহে ভুল PIN</span><span>${toBn(st.pinErr)} বার</span></div>
+        <div class="trust-row"><span>Safe Send (১০ সে. Undo)</span><span>✅ চালু</span></div>
+        <div class="trust-row"><span>প্রাপকের নাম যাচাই</span><span>✅ বাধ্যতামূলক</span></div></div>`;
+    }
+    h += `<div class="grid">${order.map(k => acts[k]).join("")}</div>`;
+    if (mode === "pro" && favs.length) {
+      h += `<div class="sec-title">⚡ দ্রুত পাঠান</div><div class="chips">${favs.map(n => `<button class="chip" onclick="quickSend('${esc(n)}')">${esc(n)}</button>`).join("")}</div>`;
+    }
+    if (mode !== "easy") {
+      h += `<div class="sec-title">সাম্প্রতিক লেনদেন <a onclick="go('history')">সব দেখুন →</a></div>` + txList(myTx.slice(0, 4));
+    }
+    return h;
+  },
+  send(){
+    const f = S.flow, step = f.step || 1, labels = ["প্রাপক","পরিমাণ","যাচাই"];
+    let h = header("টাকা পাঠান", step === 1 ? "cancelFlow()" : "S.flow.step--;render()") + stepBar(step, 3, labels);
+    if (step === 1) {
+      const recent = [...new Set(db.txns.filter(t => t.userId === S.user.id && t.type === "send").map(t => t.party))].slice(0, 3);
+      h += guideIfEasy("যাকে টাকা পাঠাবেন তার <b>মোবাইল নম্বর</b> লিখুন। নিচে তার নাম দেখাবে, নাম মিলিয়ে নিন।");
+      h += `<label class="f">প্রাপকের মোবাইল নম্বর</label>
+        <input class="inp" id="sTo" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" value="${esc(f.to||'')}" oninput="phoneInput(this);verifyRecipient()">
+        <div id="verifyBox">${verifyHTML(f.to)}</div>`;
+      if (recent.length) h += `<label class="f">সাম্প্রতিক প্রাপক</label><div class="chips">${recent.map(n => {
+        const r = db.users.find(x => x.name === n); return r ? `<button class="chip" onclick="document.getElementById('sTo').value='${r.phone}';verifyRecipient()">${esc(n)}</button>` : "";}).join("")}</div>`;
+      h += `<button class="btn" onclick="sendStep1()">পরবর্তী</button>`;
+    } else if (step === 2) {
+      h += guideIfEasy("কত টাকা পাঠাবেন লিখুন, অথবা নিচের যেকোনো একটি বাটন চাপুন।");
+      h += `<p class="note">প্রাপক: <b>${esc(f.toName)}</b> (${toBn(f.to)})</p>
+        <label class="f">টাকার পরিমাণ</label><input class="inp" id="sAmt" inputmode="numeric" placeholder="৳ ০" value="${f.amount||''}" oninput="digitsOnly(this,6)">
+        <div class="chips">${[500,1000,2000,5000].map(a => `<button class="chip" onclick="document.getElementById('sAmt').value=${a}">${money(a)}</button>`).join("")}</div>
+        <p class="note">ব্যবহারযোগ্য ব্যালেন্স: ${money(S.user.balance)} · পাঠানোর খরচ: ৳০ · প্রতি লেনদেনে সর্বোচ্চ ${money(MAX_TXN)}</p>
+        <div class="pin-err" id="amtErr"></div><button class="btn" onclick="sendStep2()">পরবর্তী</button>`;
+    } else {
+      h += guideIfEasy("সব তথ্য ঠিক আছে কিনা দেখে নিন। ঠিক থাকলে <b>\"নিশ্চিত করুন\"</b> চাপুন।");
+      h += `<div class="review"><div class="big">${money(f.amount)}</div>
+        <div class="r"><span>প্রাপক</span><b>${esc(f.toName)}</b></div><div class="r"><span>নম্বর</span><b>${toBn(f.to)}</b></div>
+        <div class="r"><span>খরচ</span><b>৳০</b></div><div class="r"><span>লেনদেনের পর ব্যালেন্স</span><b>${money(S.user.balance - f.amount)}</b></div></div>
+        ${S.user.mode === "secure" ? `<label class="checkline"><input type="checkbox" id="chkName" onchange="document.getElementById('confBtn').disabled=!this.checked"> আমি প্রাপকের নাম (<b>${esc(f.toName)}</b>) মিলিয়ে দেখেছি এবং নিশ্চিত যে সঠিক ব্যক্তিকে পাঠাচ্ছি।</label>` : ""}
+        <button class="btn" id="confBtn" ${S.user.mode === "secure" ? "disabled" : ""} onclick="askPin('send')">✅ নিশ্চিত করুন</button>
+        <button class="btn ghost" onclick="cancelFlow()">বাতিল</button>`;
+    }
+    return h;
+  },
+  recharge(){
+    const f = S.flow;
+    return header("মোবাইল রিচার্জ", "cancelFlow()") + guideIfEasy("নম্বর লিখুন, অপারেটর আর টাকার পরিমাণ বেছে নিন।") + `
+      <label class="f">মোবাইল নম্বর</label><input class="inp" id="rNum" type="tel" inputmode="numeric" value="${esc(f.num||S.user.phone)}" oninput="phoneInput(this,'rHint');autoOperator(this.value)">
+      <div class="hint" id="rHint">${phoneHint(f.num||S.user.phone)}</div>
+      <label class="f">অপারেটর <small style="font-weight:400;color:var(--muted)">(নম্বর দেখে নিজে থেকেই বেছে নেয়)</small></label><div class="chips">${OPERATORS.map(o => `<button class="chip ${(f.op||OP_PREFIX[(f.num||S.user.phone).slice(0,3)])===o?'on':''}" data-op="${o}" onclick="keepRecharge();S.flow.op='${o}';render()">${o}</button>`).join("")}</div>
+      <label class="f">পরিমাণ</label><div class="chips">${[20,50,100,200,500].map(a => `<button class="chip ${f.amount===a?'on':''}" onclick="keepRecharge();S.flow.amount=${a};render()">${money(a)}</button>`).join("")}</div>
+      <div class="pin-err" id="rErr"></div><button class="btn" onclick="rechargeNext()">PIN দিয়ে রিচার্জ করুন</button>`;
+  },
+  bill(){
+    const f = S.flow;
+    return header("বিল পেমেন্ট", "cancelFlow()") + guideIfEasy("কোন বিল দেবেন বেছে নিন, তারপর বিলের কাগজের গ্রাহক নম্বর লিখুন।") + `
+      <label class="f">বিলের ধরন</label><div class="grid">${BILLERS.map(b => `<button class="act" style="${f.biller===b.k?'border-color:var(--primary);background:var(--soft)':''}" onclick="keepBill();S.flow.biller='${b.k}';render()"><span class="ic">${b.ic}</span>${b.bn}</button>`).join("")}</div>
+      <label class="f">গ্রাহক / হিসাব নম্বর</label><input class="inp" id="bAcc" inputmode="numeric" value="${esc(f.acc||'')}" placeholder="বিলের কাগজে লেখা নম্বর" oninput="digitsOnly(this,12)">
+      <label class="f">টাকার পরিমাণ</label><input class="inp" id="bAmt" inputmode="numeric" value="${f.amount||''}" placeholder="৳ ০" oninput="digitsOnly(this,6)">
+      <div class="pin-err" id="bErr"></div><button class="btn" onclick="billNext()">PIN দিয়ে বিল দিন</button>`;
+  },
+  pin(){
+    const p = S.flow.pinFor;
+    return `<div style="height:20px"></div><div class="hero" style="padding-top:10px"><div style="font-size:42px">🔐</div>
+      <h1 style="font-size:22px">${p.title}</h1><p>${p.sub}</p></div>
+      <div class="pin-dots">${Array.from({length:PIN_LEN},(_, i) => `<i class="${i < S.pin.length ? 'on' : ''}"></i>`).join("")}</div>
+      <div class="pin-err" id="pinErr">${S.flow.pinMsg||''}</div>
+      <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n => `<button class="key" onclick="pinKey('${n}')">${toBn(n)}</button>`).join("")}
+        <button class="key" onclick="cancelPin()" style="font-size:15px">বাতিল</button><button class="key" onclick="pinKey('0')">০</button>
+        <button class="key" onclick="pinDel()">⌫</button></div>
+      <p class="note" style="text-align:center">ডেমো PIN: ১৩৫৭৯ · কেউ PIN চাইলে কখনো দেবেন না</p>`;
+  },
+  safe(){
+    const f = S.flow, left = f.left, C = 2 * Math.PI * 76;
+    return `<div class="safe"><h2 style="color:var(--deep);margin-top:20px">🛡️ Safe Send</h2>
+      <p class="note">ভুল হলে এখনও বাতিল করতে পারবেন</p>
+      <div class="ring"><svg width="170" height="170"><circle cx="85" cy="85" r="76" stroke="#dfeae6" stroke-width="10" fill="none"/>
+        <circle cx="85" cy="85" r="76" stroke="var(--primary)" stroke-width="10" fill="none" stroke-linecap="round"
+        stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - left / 10)}" style="transition:stroke-dashoffset 1s linear"/></svg>
+        <div class="num">${toBn(left)}</div></div>
+      <div class="review" style="text-align:left"><div class="r"><span>প্রাপক</span><b>${esc(f.toName)}</b></div><div class="r"><span>পরিমাণ</span><b>${money(f.amount)}</b></div></div>
+      <button class="btn warn" onclick="undoSend()">↩️ বাতিল করুন (Undo)</button>
+      <button class="btn ghost" onclick="finishSend()">এখনই পাঠিয়ে দিন</button></div>`;
+  },
+  receipt(){
+    const t = S.flow.receipt, meta = TXN_META[t.type];
+    return `<div style="text-align:center"><div class="success-ic">✓</div><h2 style="color:var(--ok)">সফল হয়েছে!</h2>
+      <p class="note">${meta.bn} সম্পন্ন হয়েছে</p></div>
+      <div class="review" style="margin-top:14px"><div class="big">${money(t.amount)}</div>
+        <div class="r"><span>${t.type === "send" ? "প্রাপক" : t.type === "recharge" ? "নম্বর" : "বিল"}</span><b>${esc(t.type === "recharge" ? toBn(t.party) : t.party)}</b></div>
+        ${t.meta ? `<div class="r"><span>অপারেটর</span><b>${esc(t.meta)}</b></div>` : ""}
+        <div class="r"><span>লেনদেন আইডি</span><b>${t.id.toUpperCase().slice(0,10)}</b></div>
+        <div class="r"><span>সময়</span><b>${fmtTime(t.ts)}</b></div>
+        <div class="r"><span>নতুন ব্যালেন্স</span><b>${money(S.user.balance)}</b></div></div>
+      <button class="btn" onclick="S.flow={};go('home')">🏠 হোমে ফিরুন</button>
+      <button class="btn ghost" onclick="toast('রসিদ সংরক্ষিত হয়েছে ✓')">📄 রসিদ সংরক্ষণ</button>`;
+  },
+  history(){
+    const myTx = db.txns.filter(t => t.userId === S.user.id).sort((a, b) => b.ts - a.ts);
+    return header("লেনদেনের ইতিহাস", "go('home')") + (myTx.length ? txList(myTx) : `<p class="note">এখনও কোনো লেনদেন নেই।</p>`);
+  },
+  safety(){
+    const st = userStats(S.user);
+    const score = Math.max(40, 100 - st.pinErr * 10);
+    return header("নিরাপত্তা কেন্দ্র", "go('home')") + `
+      <div class="balance-card" style="text-align:center"><div class="lbl">নিরাপত্তা স্কোর</div><div class="balance-amt">${toBn(score)}/১০০</div></div>
+      <div class="trust-card">
+        <div class="trust-row"><span>📱 নিবন্ধিত ডিভাইস</span><span>✅ এই ফোন</span></div>
+        <div class="trust-row"><span>🔐 এই সপ্তাহে ভুল PIN</span><span>${toBn(st.pinErr)} বার</span></div>
+        <div class="trust-row"><span>↩️ Safe Send</span><span>✅ চালু</span></div>
+        <div class="trust-row"><span>🕒 শেষ লগইন</span><span>${ago(st.last)}</span></div></div>
+      <div class="feat-list"><b>⚠️ নিরাপদ থাকার ৩টি নিয়ম</b><br>১. কেউ PIN বা OTP চাইলে কখনো দেবেন না, ব্যাংকও চায় না।<br>
+        ২. টাকা পাঠানোর আগে প্রাপকের নাম মিলিয়ে নিন।<br>৩. ভুল হলে ১০ সেকেন্ডের মধ্যে Undo চাপুন।</div>`;
+  },
+  profile(){
+    const u = S.user, s = SEGMENTS[u.segment];
+    return header("প্রোফাইল", "go('home')") + `
+      <div style="text-align:center;margin:8px 0 16px"><span class="avatar" style="width:72px;height:72px;font-size:30px;margin:0 auto;background:${s.color}">${initials(u.name)}</span>
+        <h2 style="margin-top:8px">${esc(u.name)}</h2><p class="note">${toBn(u.phone)} · বয়স ${toBn(u.age)}</p></div>
+      <div class="feat-list"><b>আপনার দল:</b> ${s.bn}<br><b>বর্তমান মোড:</b> ${MODES[u.mode].ic} ${MODES[u.mode].bn}</div>
+      <label class="f">মোড বদলান</label>
+      <div class="likert">${Object.entries(MODES).map(([k, m]) => `<button class="lk" style="${u.mode===k?'border-color:var(--primary);background:var(--soft)':''}" onclick="setMode('${k}')"><span class="em">${m.ic}</span><div><b>${m.bn}</b><br><small style="color:var(--muted)">${m.desc}</small></div></button>`).join("")}</div>
+      <button class="btn ghost" onclick="logout()">লগআউট</button>`;
+  }
+};
+
+function txList(list){
+  return list.map(t => {
+    const m = TXN_META[t.type], out = t.type !== "receive";
+    const party = t.type === "recharge" ? toBn(t.party) : t.party;
+    return `<div class="txn"><span class="ti">${m.ic}</span><div class="td"><b>${m.bn}: ${esc(party)}</b><span>${ago(t.ts)}</span></div>
+      <span class="ta ${out ? 'neg' : 'pos'}">${out ? '−' : '+'}${money(t.amount)}</span></div>`;
+  }).join("");
+}
+
+// ---------- Actions ----------
+function loginNext(){
+  const ph = document.getElementById("lgPhone").value.trim();
+  if (!validPhone(ph)) { toast("⚠️ সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন"); return; }
+  const u = db.users.find(x => x.phone === ph);
+  if (!u) { toast("এই নম্বরে কোনো অ্যাকাউন্ট নেই"); return; }
+  if (u.lockUntil && u.lockUntil > Date.now()) { toast(`🔒 অ্যাকাউন্ট সাময়িক লক। ${toBn(Math.ceil((u.lockUntil - Date.now()) / 1000))} সেকেন্ড পর চেষ্টা করুন`); return; }
+  S.flow = {loginPhone:ph, loginUser:u.id, pinFor:{kind:"login", title:"PIN দিন", sub:esc(u.name) + ", স্বাগতম"}};
+  S.pin = ""; S.pinTries = 0; go("pin");
+}
+function keepReg(){
+  const g = id => document.getElementById(id);
+  if (!g("rgName")) return;
+  Object.assign(S.flow, {name:g("rgName").value, phone:g("rgPhone").value, age:g("rgAge").value, pin:g("rgPin").value, pin2:g("rgPin2").value});
+}
+function pin2Hint(){
+  const f = S.flow;
+  if (!f.pin2) return "";
+  return f.pin2 === f.pin ? `<span class="hint-ok">✓ দুটি PIN মিলেছে</span>` : `<span class="hint-bad">✗ PIN মিলছে না</span>`;
+}
+function updatePinRules(){
+  const box = document.getElementById("pinRules"); if (!box) return;
+  box.innerHTML = pinRulesHTML(S.flow.pin || "", S.flow.phone || "");
+  document.getElementById("pin2Hint").innerHTML = pin2Hint();
+}
+function registerNext(){
+  keepReg();
+  const f = S.flow, err = document.getElementById("rgErr");
+  if (f.name.trim().length < 3) return err.textContent = "সঠিক পূর্ণ নাম লিখুন";
+  if (!validPhone(f.phone)) return err.textContent = "সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (013 থেকে 019)";
+  if (db.users.some(u => u.phone === f.phone)) return err.textContent = "এই নম্বরে আগেই অ্যাকাউন্ট আছে";
+  if (!(+f.age >= 18 && +f.age <= 99)) return err.textContent = "অ্যাকাউন্ট খুলতে বয়স ১৮ বা তার বেশি হতে হবে";
+  if (!f.gender) return err.textContent = "লিঙ্গ বেছে নিন";
+  if (!pinRules(f.pin, f.phone).every(r => r.ok)) return err.textContent = "PIN-এর সব নিয়ম পূরণ হয়নি (উপরের তালিকা দেখুন)";
+  if (f.pin !== f.pin2) return err.textContent = "দুটি PIN মিলছে না";
+  sendOtp(); go("otp");
+}
+function sendOtp(){ S.flow.otp = String(100000 + Math.floor(Math.random() * 900000)); S.flow.otpSent = Date.now(); S.flow.otpTries = 0; S.flow.otpMsg = ""; }
+function resendOtp(){ sendOtp(); render(); toast("📩 নতুন OTP পাঠানো হয়েছে"); }
+function verifyOtp(){
+  const v = document.getElementById("otpIn").value, f = S.flow;
+  if (v.length !== 6) { document.getElementById("otpErr").textContent = "৬ সংখ্যার কোড দিন"; return; }
+  if (Date.now() - f.otpSent > 300000) { f.otpMsg = "কোডের মেয়াদ শেষ। আবার OTP পাঠান।"; render(); return; }
+  if (v !== f.otp) {
+    f.otpTries++;
+    if (f.otpTries >= 3) { toast("৩ বার ভুল কোড। আবার চেষ্টা করুন।"); go("register"); return; }
+    f.otpMsg = `ভুল কোড। আর ${toBn(3 - f.otpTries)} বার চেষ্টা করতে পারবেন।`; render(); return;
+  }
+  S.flow.q = 0; S.flow.answers = []; go("onboard");
+}
+function answer(v){
+  S.flow.answers[S.flow.q] = v;
+  if (S.flow.q < QUESTIONS.length - 1) { S.flow.q++; render(); return; }
+  const f = S.flow, seg = assignSegment(f.answers);
+  const u = {id:uid("u"), name:f.name.trim(), gender:f.gender, phone:f.phone, pin:f.pin, age:+f.age, answers:f.answers.slice(),
+             segment:seg, mode:SEGMENTS[seg].mode, balance:5000, createdAt:Date.now()};
+  db.users.push(u); S.user = u; saveDB();
+  logAct("register", "নতুন অ্যাকাউন্ট (স্বাগত বোনাস ৳5,000)");
+  logAct("onboarding", "দল: " + SEGMENTS[seg].bn);
+  S.flow = {}; go("onboardResult");
+}
+function toggleBalance(){ S.showBal = !S.showBal; if (S.showBal) logAct("balance_view", ""); render(); }
+function startFlow(type){
+  S.flow = {type, step:1}; logAct("txn_start", TXN_META[type].bn); go(type);
+}
+function cancelFlow(){
+  if (S.flow.type) logAct("txn_cancel", TXN_META[S.flow.type].bn);
+  S.flow = {}; go("home");
+}
+function quickSend(name){
+  const r = db.users.find(x => x.name === name); if (!r) return;
+  S.flow = {type:"send", step:2, to:r.phone, toName:r.name}; logAct("txn_start", "টাকা পাঠানো (দ্রুত)"); go("send");
+}
+function verifyHTML(num){
+  if (!num) return `<p class="note">নম্বর লিখলে প্রাপকের নাম এখানে দেখাবে।</p>`;
+  if (num.length < 11 || !validPhone(num)) return `<div class="hint">${phoneHint(num)}</div>`;
+  if (num === S.user.phone) return `<div class="verify bad">⚠️ নিজের নম্বরে টাকা পাঠানো যায় না।</div>`;
+  const r = db.users.find(x => x.phone === num);
+  return r ? `<div class="verify ok">✅ <b>নাম যাচাই হয়েছে:</b> ${esc(r.name)}<br><small>নাম মিলছে তো? না মিললে নম্বর আবার দেখুন।</small></div>`
+           : `<div class="verify bad">⚠️ এই নম্বরটি ভরসা-তে নিবন্ধিত নয়। নম্বরটি আবার মিলিয়ে দেখুন।</div>`;
+}
+function verifyRecipient(){
+  const v = document.getElementById("sTo").value.trim(); S.flow.to = v;
+  document.getElementById("verifyBox").innerHTML = verifyHTML(v);
+}
+function sendStep1(){
+  const v = document.getElementById("sTo").value.trim(), r = db.users.find(x => x.phone === v);
+  if (!r || v === S.user.phone) { toast("সঠিক ও নিবন্ধিত নম্বর দিন"); return; }
+  Object.assign(S.flow, {to:v, toName:r.name, step:2}); render();
+}
+function sendStep2(){
+  const a = parseInt(document.getElementById("sAmt").value, 10), err = document.getElementById("amtErr");
+  if (!(a >= 10)) return err.textContent = "কমপক্ষে ৳১০ লিখুন";
+  if (a > MAX_TXN) return err.textContent = "প্রতি লেনদেনে সর্বোচ্চ " + money(MAX_TXN);
+  if (a > S.user.balance) return err.textContent = "পর্যাপ্ত ব্যালেন্স নেই";
+  Object.assign(S.flow, {amount:a, step:3}); render();
+}
+function keepRecharge(){ const n = document.getElementById("rNum"); if (n) S.flow.num = n.value; }
+function autoOperator(v){
+  const op = OP_PREFIX[v.slice(0,3)]; if (!op) return;
+  S.flow.op = op; S.flow.num = v;
+  document.querySelectorAll("[data-op]").forEach(c => c.classList.toggle("on", c.dataset.op === op));
+}
+function rechargeNext(){
+  keepRecharge(); const f = S.flow, err = document.getElementById("rErr");
+  if (!validPhone(f.num)) return err.textContent = "সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন";
+  if (!f.op) f.op = OP_PREFIX[f.num.slice(0,3)];
+  if (!f.op) return err.textContent = "অপারেটর বেছে নিন";
+  if (!f.amount) return err.textContent = "পরিমাণ বেছে নিন";
+  if (f.amount > S.user.balance) return err.textContent = "পর্যাপ্ত ব্যালেন্স নেই";
+  askPin("recharge");
+}
+function keepBill(){ const a = document.getElementById("bAcc"), m = document.getElementById("bAmt"); if (a) { S.flow.acc = a.value; S.flow.amount = parseInt(m.value, 10) || ""; } }
+function billNext(){
+  keepBill(); const f = S.flow, err = document.getElementById("bErr");
+  if (!f.biller) return err.textContent = "বিলের ধরন বেছে নিন";
+  if (!f.acc || f.acc.length < 4) return err.textContent = "সঠিক গ্রাহক নম্বর দিন";
+  if (!(f.amount >= 10)) return err.textContent = "সঠিক পরিমাণ লিখুন";
+  if (f.amount > MAX_TXN) return err.textContent = "প্রতি লেনদেনে সর্বোচ্চ " + money(MAX_TXN);
+  if (f.amount > S.user.balance) return err.textContent = "পর্যাপ্ত ব্যালেন্স নেই";
+  askPin("bill");
+}
+function askPin(kind){
+  S.flow.pinFor = {kind, title:"PIN দিয়ে নিশ্চিত করুন", sub:money(S.flow.amount) + " · " + TXN_META[kind].bn};
+  S.flow.pinMsg = ""; S.pin = ""; S.pinTries = 0; go("pin");
+}
+function pinKey(k){ if (S.pin.length < PIN_LEN) { S.pin += k; render(); if (S.pin.length === PIN_LEN) setTimeout(checkPin, 180); } }
+function pinDel(){ S.pin = S.pin.slice(0, -1); render(); }
+function cancelPin(){
+  const kind = S.flow.pinFor.kind; S.pin = "";
+  if (kind === "login") { S.flow = {}; go("login"); }
+  else { logAct("txn_cancel", TXN_META[kind].bn + " (PIN স্ক্রিনে)"); S.flow = {}; go("home"); }
+}
+function checkPin(){
+  const kind = S.flow.pinFor.kind;
+  const user = kind === "login" ? db.users.find(x => x.id === S.flow.loginUser) : S.user;
+  if (S.pin !== user.pin) {
+    S.pinTries++; S.pin = "";
+    if (kind === "login") db.activity.push({id:uid("a"), userId:user.id, type:"pin_error", detail:"লগইনে ভুল PIN", ts:Date.now()});
+    else logAct("pin_error", TXN_META[kind].bn);
+    saveDB();
+    if (kind === "login" && S.pinTries >= 3) {
+      user.lockUntil = Date.now() + 60000; saveDB();
+      db.activity.push({id:uid("a"), userId:user.id, type:"pin_error", detail:"৩ বার ভুল PIN, অ্যাকাউন্ট ১ মিনিট লক", ts:Date.now()}); saveDB();
+    }
+    S.flow.pinMsg = S.pinTries >= 3 ? (kind === "login" ? "৩ বার ভুল PIN। নিরাপত্তার জন্য অ্যাকাউন্ট ১ মিনিট লক করা হলো।" : "৩ বার ভুল হয়েছে। নিরাপত্তার জন্য লেনদেন বাতিল।") : `ভুল PIN। আর ${toBn(3 - S.pinTries)} বার চেষ্টা করতে পারবেন।`;
+    render();
+    if (S.pinTries >= 3) setTimeout(() => { S.flow = {}; go(kind === "login" ? "login" : "home"); }, 1400);
+    return;
+  }
+  S.pin = "";
+  if (kind === "login") { S.user = user; S.showBal = false; S.flow = {}; logAct("login", ""); go("home"); return; }
+  if (kind === "send") { startSafeSend(); return; }
+  completeTxn(kind);
+}
+function completeTxn(kind){
+  const f = S.flow, u = S.user;
+  let party, meta = "";
+  if (kind === "recharge") { party = f.num; meta = f.op; }
+  else if (kind === "bill") { const b = BILLERS.find(x => x.k === f.biller); party = b.bn + " (" + f.acc + ")"; }
+  else party = f.toName;
+  u.balance -= f.amount;
+  const t = {id:uid("t"), userId:u.id, type:kind, party, meta, amount:f.amount, ts:Date.now(), status:"সম্পন্ন"};
+  db.txns.push(t);
+  if (kind === "send") {
+    const r = db.users.find(x => x.phone === f.to);
+    if (r) { r.balance += f.amount; db.txns.push({id:uid("t"), userId:r.id, type:"receive", party:u.name, amount:f.amount, ts:Date.now(), status:"সম্পন্ন"}); }
+  }
+  saveDB();
+  logAct("txn_complete", TXN_META[kind].bn + " " + moneyEn(f.amount));
+  S.flow = {receipt:t}; go("receipt");
+}
+let safeTimer = null;
+function startSafeSend(){
+  S.flow.left = 10; go("safe");
+  clearInterval(safeTimer);
+  safeTimer = setInterval(() => {
+    if (S.screen !== "safe") { clearInterval(safeTimer); return; }
+    S.flow.left--;
+    if (S.flow.left <= 0) { finishSend(); return; }
+    render();
+  }, 1000);
+}
+function undoSend(){
+  clearInterval(safeTimer);
+  logAct("undo", "Safe Send-এ বাতিল " + moneyEn(S.flow.amount));
+  toast("↩️ বাতিল হয়েছে, টাকা কাটা হয়নি"); S.flow = {}; go("home");
+}
+function finishSend(){ clearInterval(safeTimer); completeTxn("send"); }
+function setMode(m){
+  if (!S.user || S.user.mode === m) return;
+  S.user.mode = m; saveDB(); logAct("mode_change", MODES[m].bn); toast(MODES[m].ic + " " + MODES[m].bn + " চালু হয়েছে"); render();
+}
+function logout(){ logAct("logout", ""); S.user = null; S.flow = {}; S.showBal = false; go("login"); }
+
+// ---------- Side panel (research link per screen) ----------
+const RESEARCH_NOTES = {
+  login:{t:"লগইন: ডেমো অ্যাকাউন্ট", tags:["৪টি ব্যবহারকারী-দল"], p:"নিচের চারটি ডেমো অ্যাকাউন্ট গবেষণার চারটি দল থেকে নেওয়া। একেকটা দিয়ে লগইন করে দেখুন, অ্যাপ প্রত্যেকের জন্য আলাদা চেহারা নেয়। নতুন অ্যাকাউন্ট খুলে নিজের উত্তর দিয়েও পরীক্ষা করতে পারেন।"},
+  register:{t:"নিবন্ধন: শক্তিশালী PIN ও নম্বর যাচাই", tags:["Usability","নিরাপত্তা","কম ধাপ"], p:"মোবাইল নম্বর লেখার সাথে সাথে যাচাই হয়: ঠিক ১১ সংখ্যা, 01 দিয়ে শুরু, আর বৈধ অপারেটর কোড। ৫ সংখ্যার PIN-এর ৫টি নিয়ম (একই সংখ্যা নয়, ক্রমিক নয়, প্যাটার্ন নয়, ফোন নম্বরের অংশ নয়) সাথে শক্তি-মাপক দেখানো হয়, আর PIN দুইবার লিখে নিশ্চিত করতে হয়। উপরের ধাপ-নির্দেশক Navigation Clear (Q15)-এর ফলাফল থেকে।"},
+  otp:{t:"OTP যাচাই", tags:["নিরাপত্তা","Q10 Fraud/Hacking"], p:"নম্বরটি আসলেই ব্যবহারকারীর কিনা যাচাই করতে ৬ সংখ্যার OTP। ৩ বার ভুল হলে আবার শুরু করতে হয়, কোডের মেয়াদ ৫ মিনিট। প্রটোটাইপে কোডটি স্ক্রিনের উপরে SMS-এর মতো দেখানো হয়।"},
+  onboard:{t:"অনবোর্ডিং: সার্ভের একই ৮টি প্রশ্ন", tags:["K-Means (K=4)","Q9–Q16"], p:"এখানে সার্ভের Q9–Q16 প্রশ্নই জিজ্ঞেস করা হচ্ছে। উত্তরগুলোকে K-Means-এর চারটি cluster centroid-এর সাথে তুলনা করে (standardized distance) সবচেয়ে কাছের দলে ব্যবহারকারীকে বসানো হয়।"},
+  onboardResult:{t:"অভিযোজিত মোড নির্ধারণ", tags:["নতুনত্ব","Segment-adaptive UI"], p:"এটাই অ্যাপের মূল নতুনত্ব। প্রচলিত মোবাইল ব্যাংকিং অ্যাপ সবার জন্য একই ইন্টারফেস দেখায়, কিন্তু ভরসা গবেষণার দল অনুযায়ী নিজেকে বদলায়।"},
+  home:{t:"হোম স্ক্রিন", tags:["Q15 Navigation","Q16 Without Help","Usability β = 0.369"], p:"মূল কাজগুলো সরাসরি হোম স্ক্রিনে, নিচে মাত্র ৩টি নেভিগেশন ঘর। মোড অনুযায়ী লেআউট বদলায়: সহজ মোডে ২×২ বড় টাইল, প্রো মোডে ৪ কলামের কমপ্যাক্ট গ্রিড, নিরাপদ মোডে নিরাপত্তা কার্ড।"},
+  send:{t:"টাকা পাঠানো: প্রাপকের নাম যাচাই", tags:["Q12 Fear of Money Loss","loading 0.808"], p:"গবেষণায় ঝুঁকির প্রশ্নগুলোর মধ্যে শুধু \"টাকা হারানোর ভয়\" (Q12) শক্তিশালী ছিল। তাই নম্বর লেখার সাথে সাথে প্রাপকের নাম দেখানো হয়, আর পাঠানোর আগে পূর্ণ রিভিউ স্ক্রিন থাকে। নিরাপদ মোডে নাম মিলিয়ে দেখার চেকবক্স বাধ্যতামূলক।"},
+  recharge:{t:"রিচার্জ", tags:["কম ধাপ"], p:"একটি স্ক্রিনেই সব: নম্বর, অপারেটর, পরিমাণ। বাটন বেছে নেওয়া যায়, টাইপ করার ঝামেলা কম।"},
+  bill:{t:"বিল পেমেন্ট", tags:["কম ধাপ","বড় আইকন"], p:"বিলের ধরন আইকনসহ বাটনে, যাতে পড়তে কম পারদর্শী ব্যবহারকারীরাও চিনতে পারেন।"},
+  pin:{t:"PIN স্ক্রিন", tags:["নিরাপত্তা","Struggle Detection"], p:"৫ সংখ্যার PIN। লগইনে ৩ বার ভুল হলে অ্যাকাউন্ট ১ মিনিট লক হয়ে যায়, লেনদেনে ৩ বার ভুল হলে লেনদেন বাতিল হয়। প্রতিটি ভুল PIN কার্যকলাপ লগে রেকর্ড হয় আর অ্যাডমিনের Struggle Score-এ যোগ হয়।"},
+  safe:{t:"Safe Send: ১০ সেকেন্ড Undo", tags:["নতুনত্ব","Q12 Fear of Money Loss"], p:"টাকা পাঠানোর পর ১০ সেকেন্ড বাতিলের সুযোগ থাকে। ভুল নম্বরে টাকা চলে যাওয়ার ভয় কমানোই এর উদ্দেশ্য। Undo করলে সেটাও লগে রেকর্ড হয়।"},
+  receipt:{t:"রসিদ", tags:["স্বচ্ছতা"], p:"লেনদেন আইডি, সময় আর নতুন ব্যালেন্স সহ পরিষ্কার রসিদ।"},
+  history:{t:"ইতিহাস", tags:["স্বচ্ছতা"], p:"লাল (পাঠানো) আর সবুজ (পাওয়া) রঙে সহজে বোঝা যায়।"},
+  safety:{t:"নিরাপত্তা কেন্দ্র", tags:["Cautious but Capable দল"], p:"ঝুঁকি নিয়ে বেশি চিন্তিত দলের জন্য (Cluster 1, Risk = 4.29) নিরাপত্তার অবস্থা এক জায়গায় দেখানো হয়।"},
+  profile:{t:"প্রোফাইল ও মোড পরিবর্তন", tags:["ব্যবহারকারীর নিয়ন্ত্রণ"], p:"অ্যাপ মোড ঠিক করে দেয়, কিন্তু ব্যবহারকারী চাইলে নিজেই বদলাতে পারেন। মোড পরিবর্তনও লগে রেকর্ড হয়।"}
+};
+function renderSide(){
+  const n = RESEARCH_NOTES[S.screen] || RESEARCH_NOTES.home;
+  let h = `<h2>📘 এই স্ক্রিনের গবেষণা-ভিত্তি</h2><p style="font-weight:700;color:var(--deep);margin-bottom:6px">${n.t}</p>
+    <div style="margin-bottom:8px">${n.tags.map(t => `<span class="research-tag">${t}</span>`).join("")}</div><p>${n.p}</p>`;
+  if (S.user) {
+    const s = SEGMENTS[S.user.segment];
+    h += `<p style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><b>লগইন:</b> ${esc(S.user.name)} · দল: <b style="color:${s.color}">${s.bn}</b> · সার্ভেতে এই দলের High Intention: <b>${s.hi}%</b></p>`;
+  }
+  document.getElementById("researchPanel").innerHTML = h;
+  const mc = document.getElementById("modeCtrl");
+  mc.innerHTML = S.user ? Object.entries(MODES).map(([k, m]) => `<button class="${S.user.mode===k?'on':''}" onclick="setMode('${k}')">${m.ic} ${m.bn}</button>`).join("")
+                        : `<p class="note">প্রথমে একটি ডেমো অ্যাকাউন্টে লগইন করুন।</p>`;
+}
+
+// ---------- Admin dashboard ----------
+function showView(v){
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("active", x.id === "view-" + v));
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.view === v));
+  if (v === "admin") renderAdmin();
+  window.scrollTo(0, 0);
+}
+function showSub(s){
+  ["users","activity","txns"].forEach(k => document.getElementById("sub-" + k).style.display = k === s ? "" : "none");
+  document.querySelectorAll(".subtab").forEach(x => x.classList.toggle("active", x.dataset.sub === s));
+}
+function renderAdmin(){
+  const now = Date.now(), DAY = 86400000, today0 = new Date().setHours(0,0,0,0);
+  const stats = db.users.map(u => ({u, st:userStats(u)}));
+  const flagged = stats.filter(x => x.st.flag).length;
+  const outTx = db.txns.filter(t => t.type !== "receive");
+  const todayTx = outTx.filter(t => t.ts >= today0).length;
+  const vol7 = outTx.filter(t => t.ts >= now - 7 * DAY).reduce((a, t) => a + t.amount, 0);
+  const active7 = new Set(db.activity.filter(a => a.ts >= now - 7 * DAY && a.type === "login").map(a => a.userId)).size;
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><div class="k">মোট ব্যবহারকারী</div><div class="v">${db.users.length}</div><div class="s">গত ৭ দিনে সক্রিয়: ${active7} জন</div></div>
+    <div class="kpi"><div class="k">আজকের লেনদেন</div><div class="v">${todayTx}</div><div class="s">মোট লেনদেন: ${outTx.length}</div></div>
+    <div class="kpi"><div class="k">লেনদেনের পরিমাণ (৭ দিন)</div><div class="v">${moneyEn(vol7)}</div><div class="s">send + recharge + bill</div></div>
+    <div class="kpi alert"><div class="k">⚠️ সাহায্য প্রয়োজন</div><div class="v">${flagged}</div><div class="s">Struggle Score বেশি (ছেড়ে দেওয়ার ঝুঁকি)</div></div>`;
+  const appN = SEGMENTS.map(s => db.users.filter(u => u.segment === s.id).length);
+  const maxPct = Math.max(...SEGMENTS.map((s, i) => Math.max(appN[i] / db.users.length, s.n / 205))) * 100;
+  document.getElementById("segBars").innerHTML = SEGMENTS.map((s, i) => {
+    const a = appN[i] / db.users.length * 100, b = s.n / 205 * 100;
+    return `<div class="row"><div><b style="color:${s.color}">●</b> ${s.bn}<br><small style="color:var(--muted)">${MODES[s.mode].bn} · Intention ${s.hi}%</small></div>
+      <div class="track"><div class="bar" style="width:${a / maxPct * 80}%;background:var(--primary)"><span>${appN[i]} জন (${a.toFixed(0)}%)</span></div>
+      <div class="bar" style="width:${b / maxPct * 80}%;background:#b9cbc5"><span>${s.n} জন (${b.toFixed(0)}%)</span></div></div></div>`;
+  }).join("");
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const start = new Date(today0 - i * DAY).getTime(), end = start + DAY;
+    days.push({lbl:new Date(start).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}),
+               n:db.activity.filter(a => a.ts >= start && a.ts < end && a.type === "txn_complete").length,
+               l:db.activity.filter(a => a.ts >= start && a.ts < end && a.type === "login").length});
+  }
+  const mx = Math.max(1, ...days.map(d => d.l));
+  document.getElementById("dayChart").innerHTML = days.map(d => `<div class="d"><div class="col" style="height:${d.l / mx * 120}px" title="লগইন ${d.l}, লেনদেন ${d.n}"><b>${d.l}</b></div><small>${d.lbl}</small></div>`).join("");
+  const segSel = document.getElementById("userSeg");
+  if (segSel.options.length === 1) SEGMENTS.forEach(s => segSel.add(new Option(s.bn, s.id)));
+  const uSel = document.getElementById("actUser"), cur = uSel.value;
+  uSel.innerHTML = `<option value="">সব ব্যবহারকারী</option>` + db.users.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
+  uSel.value = cur;
+  const tSel = document.getElementById("actType");
+  if (tSel.options.length === 1) Object.entries(ACT_LABEL).forEach(([k, v]) => tSel.add(new Option(v, k)));
+  renderUsers(); renderActivity(); renderTxns();
+}
+function renderUsers(){
+  const q = document.getElementById("userSearch").value.trim().toLowerCase();
+  const seg = document.getElementById("userSeg").value, fl = document.getElementById("userFlag").value;
+  const rows = db.users.map(u => ({u, st:userStats(u)}))
+    .filter(({u, st}) => (!q || u.name.toLowerCase().includes(q) || u.phone.includes(q)) && (seg === "" || u.segment === +seg) && (!fl || st.flag))
+    .sort((a, b) => b.st.last - a.st.last);
+  document.getElementById("usersTbl").innerHTML = `<tr><th>নাম</th><th>ফোন</th><th>বয়স</th><th>দল (K-Means)</th><th>মোড</th><th>ঝুঁকি</th><th>Usability</th><th>Intention Rate*</th><th>লেনদেন</th><th>Struggle</th><th>শেষ সক্রিয়</th><th>অবস্থা</th></tr>` +
+    rows.map(({u, st}) => { const s = SEGMENTS[u.segment];
+      return `<tr class="click" onclick="userModal('${u.id}')"><td><b>${esc(u.name)}</b></td><td>${u.phone}</td><td>${u.age}</td>
+      <td><b style="color:${s.color}">●</b> ${s.en}</td><td>${MODES[u.mode].ic} ${MODES[u.mode].bn}</td>
+      <td>${riskScore(u.answers).toFixed(2)}</td><td>${usabScore(u.answers).toFixed(2)}</td>
+      <td><span class="badge ${s.hi >= 65 ? 'b-hi' : s.hi >= 55 ? 'b-mid' : 'b-lo'}">${s.hi}%</span></td>
+      <td>${st.txnCount}</td><td>${st.struggle}</td><td>${fmtTime(st.last)}</td>
+      <td>${st.flag ? '<span class="badge b-lo">⚠️ সাহায্য প্রয়োজন</span>' : '<span class="badge b-hi">ভালো</span>'}</td></tr>`; }).join("") +
+    (rows.length ? "" : `<tr><td colspan="12">কোনো ব্যবহারকারী পাওয়া যায়নি</td></tr>`);
+}
+function renderActivity(){
+  const uf = document.getElementById("actUser").value, tf = document.getElementById("actType").value;
+  const list = db.activity.filter(a => (!uf || a.userId === uf) && (!tf || a.type === tf)).sort((a, b) => b.ts - a.ts).slice(0, 300);
+  const byId = Object.fromEntries(db.users.map(u => [u.id, u]));
+  document.getElementById("actTbl").innerHTML = `<tr><th>সময়</th><th>ব্যবহারকারী</th><th>কাজ</th><th>বিস্তারিত</th></tr>` +
+    list.map(a => `<tr><td>${fmtTime(a.ts)}</td><td>${esc(byId[a.userId]?.name || "-")}</td>
+      <td>${["help","txn_cancel","undo","pin_error"].includes(a.type) ? '<span class="badge b-mid">' + ACT_LABEL[a.type] + '</span>' : ACT_LABEL[a.type] || a.type}</td><td>${esc(a.detail)}</td></tr>`).join("");
+}
+function renderTxns(){
+  const byId = Object.fromEntries(db.users.map(u => [u.id, u]));
+  const list = db.txns.slice().sort((a, b) => b.ts - a.ts).slice(0, 300);
+  document.getElementById("txnTbl").innerHTML = `<tr><th>সময়</th><th>আইডি</th><th>ব্যবহারকারী</th><th>ধরন</th><th>প্রাপক/উৎস</th><th>পরিমাণ</th><th>অবস্থা</th></tr>` +
+    list.map(t => `<tr><td>${fmtTime(t.ts)}</td><td>${t.id.toUpperCase().slice(0,10)}</td><td>${esc(byId[t.userId]?.name || "-")}</td>
+      <td>${TXN_META[t.type].ic} ${TXN_META[t.type].bn}</td><td>${esc(t.party)}${t.meta ? " · " + esc(t.meta) : ""}</td>
+      <td class="${t.type === 'receive' ? 'pos' : 'neg'}">${moneyEn(t.amount)}</td><td>${t.status}</td></tr>`).join("");
+}
+function userModal(id){
+  const u = db.users.find(x => x.id === id), st = userStats(u), s = SEGMENTS[u.segment];
+  const acts = db.activity.filter(a => a.userId === id).sort((a, b) => b.ts - a.ts).slice(0, 40);
+  const tx = db.txns.filter(t => t.userId === id).sort((a, b) => b.ts - a.ts).slice(0, 10);
+  document.getElementById("modal").innerHTML = `<button class="close-x" onclick="closeModal()">×</button>
+    <h2>${esc(u.name)}</h2><p class="note">${u.phone} · বয়স ${u.age} · ${u.gender === 'F' ? 'মহিলা' : 'পুরুষ'} · যোগদান ${fmtTime(u.createdAt)} · ব্যালেন্স ${moneyEn(u.balance)}</p>
+    <div class="mgrid">
+      <div class="mbox"><h4>অনবোর্ডিং উত্তর (Q9–Q16)</h4>${QUESTIONS.map((q, i) => `<div class="ans-row"><span>${q.id} ${q.short}</span><span class="t"><i style="width:${u.answers[i] * 20}%"></i></span><b>${u.answers[i]}</b></div>`).join("")}
+        <p style="margin-top:8px">ঝুঁকি গড়: <b>${riskScore(u.answers).toFixed(2)}</b> · Usability গড়: <b>${usabScore(u.answers).toFixed(2)}</b></p></div>
+      <div class="mbox"><h4>দল ও আচরণ</h4>
+        দল: <b style="color:${s.color}">${s.bn} (${s.en})</b><br>মোড: ${MODES[u.mode].ic} ${MODES[u.mode].bn}<br>
+        দলের Intention Rate (সার্ভে): <b>${s.hi}%</b><br><hr style="border:none;border-top:1px solid var(--line);margin:8px 0">
+        <b>গত ৭ দিন:</b> লগইন ${st.sessions} · সম্পন্ন লেনদেন ${st.done}<br>
+        সাহায্য চাওয়া ${st.help} · বাতিল ${st.cancel} · Undo ${st.undo} · ভুল PIN ${st.pinErr}<br>
+        <b>Struggle Score: ${st.struggle}</b> ${st.flag ? '<span class="badge b-lo">⚠️ সাহায্য প্রয়োজন</span>' : '<span class="badge b-hi">ভালো</span>'}
+        <p class="note">Score = সাহায্য×২ + বাতিল×২ + Undo×১ + ভুল PIN×৩</p>
+        ${st.flag ? `<p style="margin-top:6px;background:var(--danger-soft);padding:8px 10px;border-radius:10px">💡 পরামর্শ: এই ব্যবহারকারীকে কল করে সাহায্য করুন, অথবা সহজ মোড চালু করুন।</p>` : ""}</div>
+      <div class="mbox"><h4>কার্যকলাপের টাইমলাইন (সর্বশেষ ৪০)</h4><div class="timeline">${acts.map(a => `<div><b>${fmtTime(a.ts)}</b> · ${ACT_LABEL[a.type] || a.type}${a.detail ? " · " + esc(a.detail) : ""}</div>`).join("")}</div></div>
+      <div class="mbox"><h4>সাম্প্রতিক লেনদেন</h4><div class="timeline">${tx.map(t => `<div>${TXN_META[t.type].ic} ${TXN_META[t.type].bn} · ${esc(t.party)} · <b class="${t.type==='receive'?'pos':'neg'}">${moneyEn(t.amount)}</b><br><small>${fmtTime(t.ts)}</small></div>`).join("") || "কোনো লেনদেন নেই"}</div></div>
+    </div>`;
+  document.getElementById("modalBg").classList.add("show");
+}
+function closeModal(){ document.getElementById("modalBg").classList.remove("show"); }
+function exportCSV(kind){
+  const byId = Object.fromEntries(db.users.map(u => [u.id, u]));
+  let rows;
+  if (kind === "users") rows = [["id","name","phone","age","gender","segment","mode","risk_mean","usability_mean","segment_intention_rate","struggle_score","flag","transactions","last_active",...QUESTIONS.map(q => q.id)],
+    ...db.users.map(u => { const st = userStats(u); return [u.id,u.name,u.phone,u.age,u.gender,SEGMENTS[u.segment].en,u.mode,riskScore(u.answers).toFixed(2),usabScore(u.answers).toFixed(2),SEGMENTS[u.segment].hi,st.struggle,st.flag,st.txnCount,new Date(st.last).toISOString(),...u.answers]; })];
+  else if (kind === "activity") rows = [["time","user","type","detail"], ...db.activity.map(a => [new Date(a.ts).toISOString(), byId[a.userId]?.name || "", a.type, a.detail])];
+  else rows = [["time","id","user","type","party","operator","amount","status"], ...db.txns.map(t => [new Date(t.ts).toISOString(), t.id, byId[t.userId]?.name || "", t.type, t.party, t.meta || "", t.amount, t.status])];
+  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "bhorsha_" + kind + ".csv"; a.click();
+  toast("⬇️ " + kind + " CSV ডাউনলোড হয়েছে");
+}
+function resetDemo(){
+  if (!confirmReset()) return;
+  db = seedDB(); saveDB(); S.user = null; S.flow = {}; go("login"); renderAdmin(); toast("ডেমো ডেটা রিসেট হয়েছে");
+}
+let resetArmed = 0;
+function confirmReset(){
+  if (Date.now() - resetArmed < 4000) { resetArmed = 0; return true; }
+  resetArmed = Date.now(); toast("নিশ্চিত হলে আবার \"রিসেট\" চাপুন"); return false;
+}
+
+// ---------- Clock & start ----------
+function tick(){ const d = new Date(); document.getElementById("clock").textContent = toBn(d.getHours() % 12 || 12) + ":" + toBn(String(d.getMinutes()).padStart(2, "0")); }
+tick(); setInterval(tick, 30000);
+setInterval(() => {
+  if (S.screen !== "otp") return;
+  const b = document.getElementById("resendBtn"); if (!b) return;
+  const wait = Math.max(0, 30 - Math.floor((Date.now() - S.flow.otpSent) / 1000));
+  b.disabled = wait > 0; b.textContent = wait > 0 ? `আবার পাঠান (${toBn(wait)} সে.)` : "আবার OTP পাঠান";
+}, 1000);
+let lastInteraction = Date.now();
+["pointerdown","keydown"].forEach(ev => document.addEventListener(ev, () => lastInteraction = Date.now()));
+setInterval(() => {
+  if (S.user && S.screen !== "safe" && Date.now() - lastInteraction > 5 * 60000) {
+    logAct("logout", "৫ মিনিট নিষ্ক্রিয়, স্বয়ংক্রিয় লগআউট");
+    S.user = null; S.flow = {}; S.showBal = false; go("login"); toast("🔒 নিরাপত্তার জন্য স্বয়ংক্রিয় লগআউট");
+  }
+}, 15000);
+render();
+</script>
+</body>
+</html>
